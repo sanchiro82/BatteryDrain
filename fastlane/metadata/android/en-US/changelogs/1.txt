@@ -1,1 +1,1 @@
-First public release: live battery view, charging monitor, batterystats diagnosis, history and reversible actions.
+First release of the fork: unlimited history, CSV export, morning report, colour themes and Spanish translation.

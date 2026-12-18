@@ -9,21 +9,31 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import pl.foxsoftware.batterywatch.R
+import pl.foxsoftware.batterywatch.data.CsvExport
+import pl.foxsoftware.batterywatch.data.MorningReportPrefs
+import pl.foxsoftware.batterywatch.data.MorningReportScheduler
 import pl.foxsoftware.batterywatch.domain.DaySummary
 import pl.foxsoftware.batterywatch.domain.FindingsEngine
 import java.text.DateFormat
@@ -32,11 +42,19 @@ import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
 
+/** Cuantos dias se pintan de golpe antes de ofrecer "ver todos". */
+private const val DAYS_PREVIEW = 45
+
 @Composable
 fun HistoryScreen(vm: MainViewModel) {
-    var hours by rememberSaveable { mutableIntStateOf(24) }
+    // null = todo el historial guardado
+    var hours by rememberSaveable { mutableStateOf<Int?>(24) }
+    var showAllDays by rememberSaveable { mutableStateOf(false) }
     val history by vm.history.collectAsState()
-    LaunchedEffect(hours) { vm.loadHistory(hours) }
+    LaunchedEffect(hours) {
+        showAllDays = false
+        vm.loadHistory(hours)
+    }
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -45,8 +63,48 @@ fun HistoryScreen(vm: MainViewModel) {
                 72 to stringResource(R.string.hist_3d),
                 168 to stringResource(R.string.hist_7d),
                 720 to stringResource(R.string.hist_30d),
+                2160 to stringResource(R.string.hist_90d),
+                8760 to stringResource(R.string.hist_1y),
+                null to stringResource(R.string.hist_all),
             ).forEach { (h, label) ->
                 FilterChip(selected = hours == h, onClick = { hours = h }, label = { Text(label) })
+            }
+        }
+        val ctx = LocalContext.current
+        if (history?.usageGranted == false) {
+            Card(
+                Modifier.fillMaxWidth().padding(top = 12.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+            ) {
+                Column(Modifier.padding(12.dp)) {
+                    Text(stringResource(R.string.hist_usage_missing_title), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.hist_usage_missing_text), style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = {
+                        runCatching { ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+                    }) { Text(stringResource(R.string.hist_usage_open)) }
+                }
+            }
+        }
+        val morningPrefs = remember { MorningReportPrefs(ctx) }
+        var morning by remember { mutableStateOf(morningPrefs.enabled) }
+        Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.morning_settings), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.morning_settings_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = morning,
+                    onCheckedChange = {
+                        morning = it
+                        morningPrefs.enabled = it
+                        if (it) MorningReportScheduler.schedule(ctx) else MorningReportScheduler.cancel(ctx)
+                    },
+                )
             }
         }
         val h = history ?: return@Column
@@ -59,6 +117,11 @@ fun HistoryScreen(vm: MainViewModel) {
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(top = 8.dp),
         )
+        val csvHeaders = historyCsvHeaders()
+        CsvExportButton(
+            label = stringResource(R.string.csv_export_samples),
+            suggestedName = { "bateria-historial-" + LocalDate.now() + ".csv" },
+        ) { CsvExport.samplesCsv(csvHeaders, samples) }
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatTile(
                 stringResource(R.string.screen_off),
@@ -86,10 +149,34 @@ fun HistoryScreen(vm: MainViewModel) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 8.dp),
             )
+            val shown = if (showAllDays) h.days else h.days.take(DAYS_PREVIEW)
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
-                    h.days.forEach { DayRow(it) }
+                    shown.forEach { DayRow(it) }
                 }
+            }
+            if (shown.size < h.days.size) {
+                TextButton(onClick = { showAllDays = true }) {
+                    Text(stringResource(R.string.hist_show_all_days, h.days.size))
+                }
+            }
+            val dayHeaders = dailyCsvHeaders()
+            CsvExportButton(
+                label = stringResource(R.string.csv_export_days),
+                suggestedName = { "bateria-dias-" + LocalDate.now() + ".csv" },
+            ) {
+                CsvExport.dailyCsv(
+                    dayHeaders,
+                    h.days.map { d ->
+                        CsvExport.DailyRow(
+                            date = d.date.toString(),
+                            screenOnHours = d.screenOnHours,
+                            screenOffPctPerHour = d.screenOffPctPerHour,
+                            deepSleepPct = d.deepSleepPct,
+                            topApps = h.dayApps[d.date.toString()].orEmpty(),
+                        )
+                    },
+                )
             }
         }
         Text(
@@ -100,6 +187,29 @@ fun HistoryScreen(vm: MainViewModel) {
         )
     }
 }
+
+/** Cabeceras del CSV en el idioma de la interfaz. */
+@Composable
+private fun historyCsvHeaders(): List<String> = listOf(
+    stringResource(R.string.csv_h_time),
+    stringResource(R.string.csv_h_level),
+    stringResource(R.string.csv_h_ma),
+    stringResource(R.string.csv_h_temp),
+    stringResource(R.string.csv_h_charging),
+    stringResource(R.string.csv_h_screen_pct),
+    stringResource(R.string.csv_h_locked),
+    stringResource(R.string.csv_h_dozing),
+)
+
+/** Cabeceras del resumen diario. */
+@Composable
+private fun dailyCsvHeaders(): List<String> = listOf(
+    stringResource(R.string.csv_h_day),
+    stringResource(R.string.csv_h_screen_on_hours),
+    stringResource(R.string.csv_h_off_rate),
+    stringResource(R.string.csv_h_deep_sleep),
+    stringResource(R.string.csv_h_top_apps),
+)
 
 @Composable
 private fun DayRow(d: DaySummary) {

@@ -121,7 +121,10 @@ class ChargingMonitorService : Service() {
                 open.id
             } else {
                 open?.let { db.endSession(it.id, db.lastSampleTs(it.id) ?: it.startTs) }
-                db.startSession(System.currentTimeMillis(), charger.plugged, charger.maxChargerW)
+                val now = System.currentTimeMillis()
+                // Si el enchufe se detectó hace más de 2 min, el nivel de la primera muestra no es el del inicio
+                val pluggedAt = ChargingPrefs(this@ChargingMonitorService).pluggedAt
+                db.startSession(now, charger.plugged, charger.maxChargerW, pluggedAt > 0 && now - pluggedAt > 2 * 60_000L)
             }
             _activeSession.value = sessionId
             acquireWakeLock()

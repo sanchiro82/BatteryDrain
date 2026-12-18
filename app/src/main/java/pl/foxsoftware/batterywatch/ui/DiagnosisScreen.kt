@@ -57,6 +57,10 @@ import pl.foxsoftware.batterywatch.domain.topScreenOffComponent
 import java.text.DateFormat
 import java.util.Date
 
+/** Por debajo de esto el %/h sale de muy pocos minutos y no se publica. */
+private const val MIN_SCREEN_OFF_FOR_RATE_MS = 3_600_000L
+private const val MIN_SCREEN_ON_FOR_RATE_MS = 600_000L
+
 @Composable
 fun DiagnosisScreen(vm: MainViewModel, onAction: (FixAction) -> Unit) {
     val state by vm.diagnosis.collectAsState()
@@ -124,15 +128,21 @@ fun DiagnosisScreen(vm: MainViewModel, onAction: (FixAction) -> Unit) {
                     stringResource(R.string.diag_on_battery), fmt(r.timeOnBatteryMs), Modifier.weight(1f),
                     stringResource(R.string.diag_dropped, r.dischargedPctLower, r.dischargedPctUpper),
                 )
+                val enoughOn = r.screenOnTimeMs >= MIN_SCREEN_ON_FOR_RATE_MS
                 StatTile(
-                    stringResource(R.string.screen_on), "%.1f%%/h".format(r.screenOnPctPerHour), Modifier.weight(1f),
-                    "${fmt(r.screenOnTimeMs)}, ${r.screenOnCount}×",
+                    stringResource(R.string.screen_on),
+                    if (enoughOn) "%.1f%%/h".format(r.screenOnPctPerHour) else "–",
+                    Modifier.weight(1f),
+                    if (enoughOn) "${fmt(r.screenOnTimeMs)}, ${r.screenOnCount}×" else stringResource(R.string.diag_not_enough),
                 )
             }
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val enoughOff = r.screenOffTimeMs >= MIN_SCREEN_OFF_FOR_RATE_MS
                 StatTile(
-                    stringResource(R.string.screen_off), "%.1f%%/h".format(r.screenOffPctPerHour), Modifier.weight(1f),
-                    stringResource(R.string.diag_norm),
+                    stringResource(R.string.screen_off),
+                    if (enoughOff) "%.1f%%/h".format(r.screenOffPctPerHour) else "–",
+                    Modifier.weight(1f),
+                    if (enoughOff) stringResource(R.string.diag_norm) else stringResource(R.string.diag_not_enough),
                 )
                 StatTile(
                     stringResource(R.string.diag_deep_sleep), fmt(r.deepIdleMs), Modifier.weight(1f),

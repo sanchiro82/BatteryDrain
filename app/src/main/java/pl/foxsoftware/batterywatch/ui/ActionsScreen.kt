@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -21,6 +23,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -28,6 +33,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import pl.foxsoftware.batterywatch.R
+import pl.foxsoftware.batterywatch.data.AppTheme
+import pl.foxsoftware.batterywatch.data.ThemeMode
 import pl.foxsoftware.batterywatch.domain.FindingsEngine
 import pl.foxsoftware.batterywatch.domain.Txt
 import pl.foxsoftware.batterywatch.domain.txt
@@ -35,7 +42,15 @@ import pl.foxsoftware.batterywatch.domain.FindingsEngine.fmt
 import pl.foxsoftware.batterywatch.domain.FixAction
 
 @Composable
-fun ActionsScreen(vm: MainViewModel, onAction: (FixAction) -> Unit) {
+fun ActionsScreen(
+    vm: MainViewModel,
+    onAction: (FixAction) -> Unit,
+    theme: AppTheme,
+    onTheme: (AppTheme) -> Unit,
+    mode: ThemeMode,
+    onMode: (ThemeMode) -> Unit,
+) {
+    var about by remember { mutableStateOf(false) }
     val snap by vm.snapshot.collectAsState()
     val shizuku by vm.shizuku.collectAsState()
     val applied by vm.applied.collectAsState()
@@ -45,6 +60,50 @@ fun ActionsScreen(vm: MainViewModel, onAction: (FixAction) -> Unit) {
     LaunchedEffect(Unit) { vm.refreshStatus() }
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+        SectionTitle(stringResource(R.string.theme_title))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf(
+                        ThemeMode.SYSTEM to stringResource(R.string.theme_mode_system),
+                        ThemeMode.LIGHT to stringResource(R.string.theme_mode_light),
+                        ThemeMode.DARK to stringResource(R.string.theme_mode_dark),
+                    ).forEach { (m, label) ->
+                        FilterChip(selected = mode == m, onClick = { onMode(m) }, label = { Text(label) })
+                    }
+                }
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf(
+                        AppTheme.DYNAMIC to stringResource(R.string.theme_dynamic),
+                        AppTheme.GREEN to stringResource(R.string.theme_green),
+                        AppTheme.AMBER to stringResource(R.string.theme_amber),
+                        AppTheme.VIOLET to stringResource(R.string.theme_violet),
+                    ).forEach { (t, label) ->
+                        FilterChip(selected = theme == t, onClick = { onTheme(t) }, label = { Text(label) })
+                    }
+                }
+            }
+        }
+        SectionTitle(stringResource(R.string.lang_title))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text(stringResource(R.string.lang_desc), style = MaterialTheme.typography.bodySmall)
+                LanguageChips()
+            }
+        }
+        SectionTitle(stringResource(R.string.about_title))
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                TextButton(onClick = { about = true }) { Text(stringResource(R.string.about_open)) }
+            }
+        }
+        if (about) AboutDialog(onDismiss = { about = false })
         SectionTitle(stringResource(R.string.act_settings))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {

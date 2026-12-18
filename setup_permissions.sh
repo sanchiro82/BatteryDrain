@@ -1,67 +1,69 @@
 #!/usr/bin/env bash
-# Nadaje aplikacji Strażnik Baterii uprawnienia programistyczne przez ADB.
-# Wymaga podłączonego telefonu z włączonym debugowaniem USB/bezprzewodowym.
+# Grants BatteryDrain the developer permissions it needs, over ADB.
+# Needs a phone connected with USB or wireless debugging enabled.
+# Run it once; the permissions survive reboots. Without a computer you can use Shizuku instead:
+# the app grants the same permissions itself from the Actions tab.
 set -uo pipefail
 
-PKG=pl.foxsoftware.batterywatch
+PKG=io.github.sanchiro82.battery
 ADB=${ADB:-$(command -v adb || echo "$HOME/Library/Android/sdk/platform-tools/adb")}
 
-"$ADB" get-state >/dev/null || { echo "Brak urządzenia ADB"; exit 1; }
-"$ADB" shell pm path "$PKG" >/dev/null || { echo "Najpierw zainstaluj aplikację ($PKG)"; exit 1; }
+"$ADB" get-state >/dev/null || { echo "No ADB device found"; exit 1; }
+"$ADB" shell pm path "$PKG" >/dev/null || { echo "Install the app first ($PKG)"; exit 1; }
 
 failed=0
-# PACKAGE_USAGE_STATS: Android 16 wymaga i uprawnienia, i appopsa GET_USAGE_STATS, żeby wolno było zrzucić batterystats
+# PACKAGE_USAGE_STATS: Android 16 needs both the permission and the GET_USAGE_STATS app-op
+# before batterystats can be dumped.
 for perm in DUMP BATTERY_STATS WRITE_SECURE_SETTINGS PACKAGE_USAGE_STATS; do
   "$ADB" shell pm grant "$PKG" "android.permission.$perm" >/dev/null 2>&1
   if "$ADB" shell dumpsys package "$PKG" | grep -q "android.permission.$perm: granted=true"; then
-    echo "✓ $perm"
+    echo "OK   $perm"
   else
-    echo "✗ $perm"; failed=1
+    echo "FAIL $perm"; failed=1
   fi
 done
 for op in GET_USAGE_STATS WRITE_SETTINGS; do
   "$ADB" shell appops set "$PKG" "$op" allow >/dev/null 2>&1
   if "$ADB" shell appops get "$PKG" "$op" | grep -q "$op: allow"; then
-    echo "✓ $op"
+    echo "OK   $op"
   else
-    echo "✗ $op"; failed=1
+    echo "FAIL $op"; failed=1
   fi
 done
 
-# Monitor ładowania: powiadomienia + wyjątek z optymalizacji baterii, żeby usługa mogła wystartować
-# z tła po podłączeniu ładowarki (Android 12+). Aplikacja i tak pracuje w tle tylko na zasilaniu.
+# Charging monitor: notifications plus an exemption from battery optimisation, so the foreground
+# service can start from the background when you plug in the charger (Android 12+).
 "$ADB" shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 \
-  && echo "✓ POST_NOTIFICATIONS" || echo "• POST_NOTIFICATIONS (nadaj w aplikacji)"
+  && echo "OK   POST_NOTIFICATIONS" || echo "SKIP POST_NOTIFICATIONS (grant it in the app)"
 if "$ADB" shell dumpsys deviceidle whitelist +"$PKG" 2>&1 | grep -q "Added\|already"; then
-  echo "✓ wyjątek z optymalizacji baterii (auto-start monitora ładowania)"
+  echo "OK   battery optimisation exemption (charging monitor can start by itself)"
 else
-  echo "• wyjątek z optymalizacji baterii nie powiódł się – monitor ładowania trzeba będzie włączać z powiadomienia"
+  echo "SKIP battery optimisation exemption: start the monitor from the notification"
 fi
 
-# Nazwy aplikacji z Private Space / profilu służbowego (opcjonalne; Android 15+ bez tego pokazuje numery UID)
+# App names from Private Space or a work profile (optional; without it Android 15+ shows UID numbers)
 "$ADB" shell pm grant "$PKG" android.permission.INTERACT_ACROSS_USERS >/dev/null 2>&1
 if "$ADB" shell dumpsys package "$PKG" | grep -q "android.permission.INTERACT_ACROSS_USERS: granted=true"; then
-  echo "✓ INTERACT_ACROSS_USERS (nazwy aplikacji z innych profili)"
+  echo "OK   INTERACT_ACROSS_USERS (app names from other profiles)"
 else
-  echo "• INTERACT_ACROSS_USERS – aplikacje z Private Space będą widoczne jako numery UID"
+  echo "SKIP INTERACT_ACROSS_USERS: apps from Private Space will show as UID numbers"
 fi
 
-# Pływająca nakładka (opcjonalna): wyświetlanie nad innymi aplikacjami
+# Floating overlay (optional): draw over other apps
 "$ADB" shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1
 if "$ADB" shell appops get "$PKG" SYSTEM_ALERT_WINDOW | grep -q "allow"; then
-  echo "✓ SYSTEM_ALERT_WINDOW (pływająca nakładka)"
+  echo "OK   SYSTEM_ALERT_WINDOW (floating overlay)"
 else
-  echo "• SYSTEM_ALERT_WINDOW – nadasz je w aplikacji przy włączaniu nakładki"
+  echo "SKIP SYSTEM_ALERT_WINDOW: the app asks for it when you turn the overlay on"
 fi
 
 if [ "$failed" -ne 0 ]; then
   cat <<'MSG'
 
-Telefon odrzucił część poleceń (powłoka ADB nie ma GRANT_RUNTIME_PERMISSIONS / MANAGE_APP_OPS_MODES).
-Na OnePlus / OPPO / realme włącz w Opcjach programisty:
-  „Wyłącz monitorowanie uprawnień” (Disable permission monitoring)
-i uruchom skrypt ponownie. Po nadaniu uprawnień przełącznik można wyłączyć.
+The phone rejected some commands (the ADB shell lacks GRANT_RUNTIME_PERMISSIONS / MANAGE_APP_OPS_MODES).
+On OnePlus, OPPO and realme, enable "Disable permission monitoring" in Developer options and run this again.
+Alternatively, start Shizuku and let the app grant the permissions itself.
 MSG
-  exit 1
 fi
-echo "Gotowe. Uprawnienia przetrwają restart telefonu; trzeba je nadać ponownie tylko po odinstalowaniu aplikacji."
+
+exit "$failed"

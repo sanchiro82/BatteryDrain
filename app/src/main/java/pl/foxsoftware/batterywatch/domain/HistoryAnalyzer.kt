@@ -22,6 +22,8 @@ data class DaySummary(
     val charges: Int,
     val maxTempC: Double,
     /** Ile godzin dnia ma ciągłe dane; mało = dzień niepełny (np. pierwszy dzień, wyłączony telefon). */
+    /** Porcentaje del tiempo con datos en reposo profundo (doze); null si no hay datos. */
+    val deepSleepPct: Double? = null,
     val coverageHours: Double,
 ) {
     val partial get() = coverageHours < PARTIAL_DAY_HOURS
@@ -74,19 +76,26 @@ object HistoryAnalyzer {
     fun daily(samples: List<Sample>, zone: ZoneId = ZoneId.systemDefault()): List<DaySummary> {
         if (samples.size < 2) return emptyList()
         fun dateOf(s: Sample) = Instant.ofEpochMilli(s.timestamp).atZone(zone).toLocalDate()
+        // Cada carga se cuenta en el día en que termina: una de 23:32 a 07:04 pertenece al día en que acaba.
+        // La que sigue en marcha al final de los datos cuenta en el día de la última muestra.
+        val chargeDays = buildList {
+            for ((a, b) in samples.zipWithNext()) if (a.charging && !b.charging) add(dateOf(b))
+            samples.lastOrNull()?.takeIf { it.charging }?.let { add(dateOf(it)) }
+        }
         val pairsByDay = samples.zipWithNext().groupBy { (_, b) -> dateOf(b) }
         return pairsByDay.map { (date, pairs) ->
-            var drop = 0; var screenOnH = 0.0; var coverageH = 0.0; var charges = 0
+            var drop = 0; var screenOnH = 0.0; var coverageH = 0.0; var dozeH = 0.0
             for ((a, b) in pairs) {
                 val ms = b.timestamp - a.timestamp
                 if (ms <= 0) continue
-                if (!a.charging && b.charging) charges++
+
                 // Spadek liczymy także przez dłuższą przerwę: bateria się rozładowywała, tylko nie było próbki
                 if (!a.charging && !b.charging && a.levelPct > b.levelPct) drop += a.levelPct - b.levelPct
                 if (ms > GAP_MS) continue
                 val h = ms / 3_600_000.0
                 coverageH += h
-                screenOnH += b.screenOnFraction * h
+                if (b.screenKnown) screenOnH += b.screenOnFraction * h
+                if (b.dozing == true) dozeH += h
             }
             val daySamples = (pairs.map { it.first } + pairs.last().second)
             DaySummary(
@@ -94,8 +103,9 @@ object HistoryAnalyzer {
                 dropPct = drop,
                 screenOffPctPerHour = HistoryDb.stats(daySamples).screenOffPctPerHour,
                 screenOnHours = screenOnH,
-                charges = charges,
+                charges = chargeDays.count { it == date },
                 maxTempC = pairs.maxOf { it.second.temperatureC },
+                deepSleepPct = if (coverageH > 0) dozeH / coverageH * 100 else null,
                 coverageHours = coverageH,
             )
         }.sortedByDescending { it.date }

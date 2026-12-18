@@ -1,17 +1,20 @@
 package pl.foxsoftware.batterywatch.data
 
+import android.app.KeyguardManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import android.os.PowerManager
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import pl.foxsoftware.batterywatch.charging.ChargingTrigger
+import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 
 data class Sample(
@@ -20,9 +23,23 @@ data class Sample(
     val dischargeMa: Int,
     val temperatureC: Double,
     val charging: Boolean,
-    /** Udział czasu z włączonym ekranem od poprzedniej próbki (0..1). */
+    /** Fracción del intervalo con la pantalla encendida (0..1), o [UNKNOWN] si no se pudo medir. */
     val screenOnFraction: Double,
-)
+    /** Pantalla encendida al tomar la muestra: estado inicial del intervalo siguiente. */
+    val screenAtEnd: Boolean = true,
+    /** Bloqueado en el momento de la muestra; null en filas anteriores a la versión 2. */
+    val locked: Boolean? = null,
+    /** En reposo profundo (doze) en el momento de la muestra; null si no se sabe. */
+    val dozing: Boolean? = null,
+) {
+    /** false cuando la fracción es un respaldo y no una medida. */
+    val screenKnown: Boolean get() = screenOnFraction >= 0
+
+    companion object {
+        /** Valor de [screenOnFraction] cuando el sistema no dejó medir la pantalla. */
+        const val UNKNOWN = -1.0
+    }
+}
 
 data class HistoryStats(
     val screenOffPctPerHour: Double?,
@@ -31,15 +48,28 @@ data class HistoryStats(
     val screenOnHours: Double,
 )
 
-class HistoryDb(context: Context) : SQLiteOpenHelper(context, "history.db", null, 1) {
+class HistoryDb(context: Context) : SQLiteOpenHelper(context, "history.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
-            "CREATE TABLE samples (ts INTEGER PRIMARY KEY, level INTEGER, ma INTEGER, temp REAL, charging INTEGER, screen_on REAL)",
+            "CREATE TABLE samples (ts INTEGER PRIMARY KEY, level INTEGER, ma INTEGER, temp REAL, charging INTEGER, " +
+                "screen_on REAL, screen_end INTEGER, locked INTEGER, dozing INTEGER)",
         )
+        createDayApps(db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE samples ADD COLUMN screen_end INTEGER")
+            db.execSQL("ALTER TABLE samples ADD COLUMN locked INTEGER")
+            db.execSQL("ALTER TABLE samples ADD COLUMN dozing INTEGER")
+            createDayApps(db)
+        }
+    }
+
+    private fun createDayApps(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS day_apps (day TEXT PRIMARY KEY, apps TEXT)")
+    }
 
     fun insert(s: Sample) {
         writableDatabase.insertWithOnConflict("samples", null, ContentValues().apply {
@@ -49,44 +79,76 @@ class HistoryDb(context: Context) : SQLiteOpenHelper(context, "history.db", null
             put("temp", s.temperatureC)
             put("charging", if (s.charging) 1 else 0)
             put("screen_on", s.screenOnFraction)
+            put("screen_end", if (s.screenAtEnd) 1 else 0)
+            if (s.locked == null) putNull("locked") else put("locked", if (s.locked) 1 else 0)
+            if (s.dozing == null) putNull("dozing") else put("dozing", if (s.dozing) 1 else 0)
         }, SQLiteDatabase.CONFLICT_REPLACE)
-        writableDatabase.delete("samples", "ts < ?", arrayOf((s.timestamp - RETENTION_DAYS * 86_400_000L).toString()))
     }
 
+    private fun read(c: android.database.Cursor) = Sample(
+        timestamp = c.getLong(0),
+        levelPct = c.getInt(1),
+        dischargeMa = c.getInt(2),
+        temperatureC = c.getDouble(3),
+        charging = c.getInt(4) == 1,
+        screenOnFraction = c.getDouble(5),
+        screenAtEnd = if (c.isNull(6)) true else c.getInt(6) == 1,
+        locked = if (c.isNull(7)) null else c.getInt(7) == 1,
+        dozing = if (c.isNull(8)) null else c.getInt(8) == 1,
+    )
+
+    private val columns = "ts, level, ma, temp, charging, screen_on, screen_end, locked, dozing"
+
     fun since(fromTs: Long): List<Sample> =
-        readableDatabase.rawQuery(
-            "SELECT ts, level, ma, temp, charging, screen_on FROM samples WHERE ts >= ? ORDER BY ts",
-            arrayOf(fromTs.toString()),
-        ).use { c ->
-            buildList {
-                while (c.moveToNext()) add(
-                    Sample(c.getLong(0), c.getInt(1), c.getInt(2), c.getDouble(3), c.getInt(4) == 1, c.getDouble(5)),
-                )
-            }
+        readableDatabase.rawQuery("SELECT $columns FROM samples WHERE ts >= ? ORDER BY ts", arrayOf(fromTs.toString())).use { c ->
+            buildList { while (c.moveToNext()) add(read(c)) }
         }
 
     fun last(): Sample? = readableDatabase.rawQuery(
-        "SELECT ts, level, ma, temp, charging, screen_on FROM samples ORDER BY ts DESC LIMIT 1", null,
-    ).use { c ->
-        if (c.moveToFirst()) Sample(c.getLong(0), c.getInt(1), c.getInt(2), c.getDouble(3), c.getInt(4) == 1, c.getDouble(5)) else null
+        "SELECT $columns FROM samples ORDER BY ts DESC LIMIT 1", null,
+    ).use { c -> if (c.moveToFirst()) read(c) else null }
+
+    /** Apps que más gastaron con la pantalla apagada el día [day], tal como las vio el último análisis. */
+    fun saveDayApps(day: String, apps: String) {
+        writableDatabase.insertWithOnConflict(
+            "day_apps", null, ContentValues().apply { put("day", day); put("apps", apps) },
+            SQLiteDatabase.CONFLICT_REPLACE,
+        )
+    }
+
+    fun dayApps(days: List<String>): Map<String, String> {
+        if (days.isEmpty()) return emptyMap()
+        val marks = days.joinToString(",") { "?" }
+        return readableDatabase.rawQuery(
+            "SELECT day, apps FROM day_apps WHERE day IN ($marks)", days.toTypedArray(),
+        ).use { c ->
+            buildMap { while (c.moveToNext()) put(c.getString(0), c.getString(1)) }
+        }
     }
 
     companion object {
-        /** Jak długo trzymamy próbki (co ~15 min, ok. 2900 wierszy na 30 dni). */
-        const val RETENTION_DAYS = 30
+        /** Hueco máximo que se cuenta como intervalo continuo, igual que HistoryAnalyzer.GAP_MS. */
+        const val MAX_GAP_MS = 3 * 3_600_000L
 
-        /** Tempo rozładowania osobno dla przedziałów z ekranem prawie stale zgaszonym / włączonym. */
+        /**
+         * Tempo rozładowania osobno dla przedziałów z ekranem prawie stale zgaszonym / włączonym.
+         * Desde la 1.6.0 cada intervalo se reparte entre pantalla encendida y apagada según su fracción,
+         * en vez de exigir que caiga entero en una banda: con uso normal, casi ningún tramo lo hacía y las
+         * dos cifras se quedaban en 0,0 h.
+         */
         fun stats(samples: List<Sample>): HistoryStats {
             var offDrop = 0.0; var offH = 0.0; var onDrop = 0.0; var onH = 0.0
             for ((a, b) in samples.zipWithNext()) {
                 val h = (b.timestamp - a.timestamp) / 3_600_000.0
-                if (a.charging || b.charging || h <= 0 || h > 2) continue
+                if (a.charging || b.charging || h <= 0 || h > MAX_GAP_MS / 3_600_000.0) continue
+                if (!b.screenKnown) continue
                 val drop = (a.levelPct - b.levelPct).toDouble()
                 if (drop < 0) continue
-                when {
-                    b.screenOnFraction < 0.05 -> { offDrop += drop; offH += h }
-                    b.screenOnFraction > 0.8 -> { onDrop += drop; onH += h }
-                }
+                val on = b.screenOnFraction.coerceIn(0.0, 1.0)
+                onH += h * on
+                onDrop += drop * on
+                offH += h * (1 - on)
+                offDrop += drop * (1 - on)
             }
             return HistoryStats(
                 screenOffPctPerHour = if (offH >= 1) offDrop / offH else null,
@@ -95,6 +157,29 @@ class HistoryDb(context: Context) : SQLiteOpenHelper(context, "history.db", null
                 screenOnHours = onH,
             )
         }
+    }
+}
+
+/**
+ * Reparto del tiempo de pantalla a partir de los cambios de estado. Puro y sin Android, para poder probarlo:
+ * recibe la lista de cambios (instante, encendida) y el estado con el que empezaba el intervalo.
+ */
+object ScreenTimeline {
+
+    fun fraction(changes: List<Pair<Long, Boolean>>, from: Long, to: Long, initialOn: Boolean?): Double {
+        if (to <= from) return if (initialOn ?: true) 1.0 else 0.0
+        if (changes.isEmpty()) return if (initialOn ?: true) 1.0 else 0.0
+        // El estado inicial es el de la muestra anterior; solo si no lo hay se deduce del primer cambio.
+        var state = initialOn ?: !changes.first().second
+        var t = from
+        var onMs = 0L
+        for ((ts, s) in changes) {
+            if (state) onMs += ts - t
+            state = s
+            t = ts
+        }
+        if (state) onMs += to - t
+        return onMs.toDouble() / (to - from)
     }
 }
 
@@ -113,7 +198,10 @@ class HistoryWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                 dischargeMa = live.dischargeMa,
                 temperatureC = live.temperatureC,
                 charging = live.charging,
-                screenOnFraction = screenOnFraction(applicationContext, from, live.timestamp, live.screenOn),
+                screenOnFraction = screenOnFraction(applicationContext, from, live.timestamp, live.screenOn, prev?.screenAtEnd),
+                screenAtEnd = live.screenOn,
+                locked = locked(applicationContext),
+                dozing = dozing(applicationContext),
             ),
         )
         // Wyzwalacz monitora ładowania uzbrajamy tylko przy odłączonej ładowarce, inaczej odpalałby co 15 min
@@ -134,14 +222,34 @@ class HistoryWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             )
         }
 
-        /** Na podstawie zdarzeń SCREEN_INTERACTIVE/NON_INTERACTIVE z UsageStats. */
-        fun screenOnFraction(context: Context, from: Long, to: Long, screenOnNow: Boolean): Double {
+        /** Bloqueado ahora mismo (sin permiso especial: isKeyguardLocked es público). */
+        fun locked(context: Context): Boolean? = try {
+            context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked
+        } catch (_: Exception) {
+            null
+        }
+
+        /** En reposo profundo (doze) ahora mismo. */
+        fun dozing(context: Context): Boolean? = try {
+            context.getSystemService(PowerManager::class.java)?.isDeviceIdleMode
+        } catch (_: Exception) {
+            null
+        }
+
+        /**
+         * Fracción del intervalo con la pantalla encendida, según los eventos SCREEN_INTERACTIVE/NON_INTERACTIVE.
+         * [initialOn] es el estado al final de la muestra anterior: sin él había que adivinarlo y cada tramo
+         * podía sumar hasta un intervalo entero mal contado.
+         */
+        fun screenOnFraction(context: Context, from: Long, to: Long, screenOnNow: Boolean, initialOn: Boolean?): Double {
             if (to <= from) return if (screenOnNow) 1.0 else 0.0
             val usm = context.getSystemService(UsageStatsManager::class.java)
             val events = try {
                 usm.queryEvents(from, to)
             } catch (_: SecurityException) {
-                return if (screenOnNow) 1.0 else 0.0
+                return Sample.UNKNOWN
+            } catch (_: Exception) {
+                return Sample.UNKNOWN
             }
             val changes = mutableListOf<Pair<Long, Boolean>>()
             val e = UsageEvents.Event()
@@ -152,17 +260,18 @@ class HistoryWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                     UsageEvents.Event.SCREEN_NON_INTERACTIVE -> changes += e.timeStamp to false
                 }
             }
-            if (changes.isEmpty()) return if (screenOnNow) 1.0 else 0.0
-            // Stan początkowy to przeciwieństwo pierwszej zmiany
-            var state = !changes.first().second
-            var t = from
-            var onMs = 0L
-            for ((ts, s) in changes) {
-                if (state) onMs += ts - t
-                state = s; t = ts
-            }
-            if (state) onMs += to - t
-            return onMs.toDouble() / (to - from)
+            return ScreenTimeline.fraction(changes, from, to, initialOn ?: screenOnNow)
         }
+    }
+}
+
+/** Guarda el top de apps con la pantalla apagada del ciclo, para el resumen diario en CSV. */
+object DayApps {
+    fun save(db: HistoryDb, report: pl.foxsoftware.batterywatch.data.BatteryStatsReport, name: (Int) -> String, day: LocalDate = LocalDate.now()) {
+        val top = report.apps.filter { it.onBatteryScreenOffMah > 0 }
+            .sortedByDescending { it.onBatteryScreenOffMah }
+            .take(3)
+        if (top.isEmpty()) return
+        db.saveDayApps(day.toString(), top.joinToString("; ") { "${name(it.uid)} ${it.onBatteryScreenOffMah.toInt()} mAh" })
     }
 }

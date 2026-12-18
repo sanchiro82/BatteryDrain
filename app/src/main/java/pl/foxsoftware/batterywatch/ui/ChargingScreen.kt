@@ -26,6 +26,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -36,10 +39,12 @@ import androidx.compose.ui.unit.dp
 import pl.foxsoftware.batterywatch.R
 import pl.foxsoftware.batterywatch.data.ChargeSession
 import pl.foxsoftware.batterywatch.data.ChargerInfo
+import pl.foxsoftware.batterywatch.data.CsvExport
 import pl.foxsoftware.batterywatch.domain.ChargeNote
 import pl.foxsoftware.batterywatch.domain.ChargingAnalyzer
 import android.text.format.DateFormat
 import java.text.SimpleDateFormat
+import java.time.LocalDate
 import java.util.Date
 import java.util.Locale
 
@@ -49,6 +54,8 @@ fun ChargingScreen(vm: MainViewModel) {
     val active by vm.chargingActive.collectAsState()
     val settings by vm.chargingSettings.collectAsState()
     val ctx = LocalContext.current
+    // Sin limite de tiempo la lista puede tener cientos de sesiones: se pintan de 60 en 60.
+    var showAllSessions by rememberSaveable { mutableStateOf(false) }
 
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     fun ensureNotifications() {
@@ -111,8 +118,11 @@ fun ChargingScreen(vm: MainViewModel) {
                     stringResource(R.string.ch_rate),
                     s.pctPerHour?.let { "%.0f %%/h".format(it) } ?: "–",
                     Modifier.weight(1f),
-                    s.etaFullMs?.let { stringResource(R.string.ch_eta_full, duration(it)) }
-                        ?: s.timeTo80Ms?.let { stringResource(R.string.ch_to80, duration(it)) },
+                    (s.etaFullMs?.let { stringResource(R.string.ch_eta_full, duration(it)) }
+                        ?: s.timeTo80Ms?.let { stringResource(R.string.ch_to80, duration(it)) })
+                        ?.let { base ->
+                            if (s.minutesPaused >= 20) base + " · " + stringResource(R.string.ch_rate_paused, s.minutesPaused) else base
+                        },
                 )
             }
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -134,7 +144,7 @@ fun ChargingScreen(vm: MainViewModel) {
                     "%.1f °C".format(s.maxTempC),
                     Modifier.weight(1f),
                     stringResource(R.string.ch_temp_sub, s.avgTempC) +
-                        if (s.minutesAbove40C >= 1) " · >40 °C: %.0f min".format(s.minutesAbove40C) else "",
+                        if (s.minutesAbove40C >= 1) stringResource(R.string.ch_above_40, s.minutesAbove40C) else "",
                 )
                 StatTile(
                     stringResource(R.string.screen_on),
@@ -157,8 +167,6 @@ fun ChargingScreen(vm: MainViewModel) {
                 minY = 0f,
                 shade = down(d.samples.map { if (it.screenOn) 1f else 0f }),
             )
-            SectionTitle(stringResource(R.string.chart_power))
-            LineChart(down(d.samples.map { it.powerW.toFloat() }), minY = 0f)
             SectionTitle(stringResource(R.string.chart_temperature))
             LineChart(down(d.samples.map { it.temperatureC.toFloat() }))
             SectionTitle(stringResource(R.string.chart_voltage))
@@ -166,13 +174,29 @@ fun ChargingScreen(vm: MainViewModel) {
         }
 
         SectionTitle(stringResource(R.string.ch_history))
+        val shownSessions = if (showAllSessions) state.sessions else state.sessions.take(SESSIONS_PREVIEW)
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(vertical = 4.dp)) {
-                state.sessions.forEach { session ->
+                shownSessions.forEach { session ->
                     SessionRow(session, selected = session.id == d.session.id, onClick = { vm.selectChargingSession(session.id) })
                 }
             }
         }
+        if (shownSessions.size < state.sessions.size) {
+            TextButton(onClick = { showAllSessions = true }) {
+                Text(stringResource(R.string.ch_show_all_sessions, state.sessions.size))
+            }
+        }
+        val sessionsHeaders = sessionCsvHeaders()
+        CsvExportButton(
+            label = stringResource(R.string.csv_export_sessions),
+            suggestedName = { "bateria-sesiones-" + LocalDate.now() + ".csv" },
+        ) { CsvExport.sessionsCsv(sessionsHeaders, state.sessions) }
+        val samplesHeaders = chargeCsvHeaders()
+        CsvExportButton(
+            label = stringResource(R.string.csv_export_session),
+            suggestedName = { "bateria-sesion-" + d.session.id + ".csv" },
+        ) { CsvExport.sessionSamplesCsv(samplesHeaders, d.samples) }
         if (!d.session.active) {
             Row(Modifier.padding(top = 8.dp)) {
                 TextButton(onClick = { vm.selectChargingSession(null) }) { Text(stringResource(R.string.ch_show_latest)) }
@@ -183,6 +207,38 @@ fun ChargingScreen(vm: MainViewModel) {
 }
 
 private const val ChargingMonitorInterval = 10_000L
+
+/** Cuantas sesiones se pintan antes de ofrecer "ver todas". */
+private const val SESSIONS_PREVIEW = 60
+
+/** Cabeceras del CSV de sesiones en el idioma de la interfaz. */
+@Composable
+private fun sessionCsvHeaders(): List<String> = listOf(
+    stringResource(R.string.csv_h_id),
+    stringResource(R.string.csv_h_start),
+    stringResource(R.string.csv_h_end),
+    stringResource(R.string.csv_h_plug),
+    stringResource(R.string.csv_h_max_w),
+    stringResource(R.string.csv_h_start_level),
+    stringResource(R.string.csv_h_end_level),
+    stringResource(R.string.csv_h_max_temp),
+    stringResource(R.string.csv_h_peak_ma),
+    stringResource(R.string.csv_h_minutes),
+    stringResource(R.string.csv_h_start_estimated),
+)
+
+/** Cabeceras del CSV de muestras de una sesion. */
+@Composable
+private fun chargeCsvHeaders(): List<String> = listOf(
+    stringResource(R.string.csv_h_time),
+    stringResource(R.string.csv_h_level),
+    stringResource(R.string.csv_h_ma),
+    stringResource(R.string.csv_h_mv),
+    stringResource(R.string.csv_h_temp),
+    stringResource(R.string.csv_h_screen_on),
+    stringResource(R.string.csv_h_counter),
+    stringResource(R.string.csv_h_status),
+)
 
 @Composable
 private fun MonitorCard(
@@ -287,7 +343,8 @@ private fun SessionRow(s: ChargeSession, selected: Boolean, onClick: () -> Unit)
                 fontWeight = if (selected) FontWeight.SemiBold else null,
             )
             Text(
-                "$levels · $dur" + (plugLabel(s.plug)?.let { " · $it" } ?: ""),
+                "$levels · $dur" + (plugLabel(s.plug)?.let { " · $it" } ?: "") +
+                    (if (s.startEstimated) " · " + stringResource(R.string.ch_start_estimated) else ""),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

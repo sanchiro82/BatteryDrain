@@ -24,6 +24,7 @@ import pl.foxsoftware.batterywatch.data.BatteryStatsReport
 import pl.foxsoftware.batterywatch.data.CpuInfo
 import pl.foxsoftware.batterywatch.data.CpuInfoParser
 import pl.foxsoftware.batterywatch.data.DeviceReader
+import pl.foxsoftware.batterywatch.data.DayApps
 import pl.foxsoftware.batterywatch.data.HistoryDb
 import pl.foxsoftware.batterywatch.data.HistoryStats
 import pl.foxsoftware.batterywatch.domain.DaySummary
@@ -94,6 +95,10 @@ data class HistoryState(
     val levelSeries: List<List<TimePoint>>,
     val tempSeries: List<List<TimePoint>>,
     val days: List<DaySummary>,
+    /** Apps que más gastaron con la pantalla apagada, por día (solo desde que corre la 1.6.0). */
+    val dayApps: Map<String, String> = emptyMap(),
+    /** false cuando falta el permiso de uso de apps: las horas de pantalla no se pueden medir. */
+    val usageGranted: Boolean = true,
     val from: Long,
     val to: Long,
 )
@@ -249,6 +254,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 Triple(report, FindingsEngine.evaluate(report, snap, names::name, names::packageOf, restrictable::get), restrictable)
             }
             val report = result.first
+            // Top de apps con la pantalla apagada del ciclo actual, para el resumen diario en CSV
+            withContext(Dispatchers.IO) { DayApps.save(historyDb, report, names::name) }
             val now = System.currentTimeMillis()
             val previous = planPrefs.record(
                 report.startClockTime, now,
@@ -267,17 +274,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun loadHistory(hours: Int) = viewModelScope.launch {
+    /** [hours] null = todo el historial guardado. */
+    fun loadHistory(hours: Int?) = viewModelScope.launch {
         val to = System.currentTimeMillis()
-        val from = to - hours * 3_600_000L
+        val from = if (hours == null) 0L else to - hours * 3_600_000L
         val samples = withContext(Dispatchers.IO) { historyDb.since(from) }
+        val days = withContext(Dispatchers.Default) { HistoryAnalyzer.daily(samples) }
+        val apps = withContext(Dispatchers.IO) { historyDb.dayApps(days.map { it.date.toString() }) }
+        val usage = withContext(Dispatchers.IO) { reader.permissions().usageStats }
         _history.value = withContext(Dispatchers.Default) {
             HistoryState(
                 samples = samples,
                 stats = HistoryDb.stats(samples),
                 levelSeries = HistoryAnalyzer.series(samples) { it.levelPct.toFloat() },
                 tempSeries = HistoryAnalyzer.series(samples) { it.temperatureC.toFloat() },
-                days = HistoryAnalyzer.daily(samples),
+                days = days,
+                dayApps = apps,
+                usageGranted = usage,
                 // Oś czasu od pierwszej próbki, gdy danych jest mniej niż wybrany zakres (np. świeża instalacja)
                 from = maxOf(from, samples.firstOrNull()?.timestamp ?: from),
                 to = to,

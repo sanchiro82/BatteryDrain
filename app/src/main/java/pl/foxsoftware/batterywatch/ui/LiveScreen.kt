@@ -52,10 +52,13 @@ fun LiveScreen(vm: MainViewModel) {
             Text(stringResource(R.string.live_reading))
             return@Column
         }
-        // Średnia z ostatnich 30 s wygładza skoki prądu
-        val recent = samples.takeLast(15)
-        val avgMa = recent.map { it.dischargeMa }.average()
+        // Media de toda la ventana visible: con 30 s la cifra bailaba y la previsión de horas no valía nada.
+        val spanMs = (samples.last().timestamp - samples.first().timestamp).coerceAtLeast(0L)
+        val windowSec = (spanMs / 1000).toInt().coerceAtLeast(1)
+        val avgMa = samples.map { it.dischargeMa }.average()
         val pctPerHour = avgMa / capacity * 100
+        val enoughForRate = spanMs >= 60_000L
+        val enoughForEta = spanMs >= 5 * 60_000L
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatTile(
@@ -74,18 +77,27 @@ fun LiveScreen(vm: MainViewModel) {
             StatTile(stringResource(R.string.temperature), "%.1f °C".format(s.temperatureC), Modifier.weight(1f), "${s.voltageMv} mV")
             StatTile(
                 stringResource(R.string.live_rate),
-                if (s.charging) "–" else "%.1f %%/h".format(pctPerHour),
+                if (s.charging || !enoughForRate) "–" else "%.1f %%/h".format(pctPerHour),
                 Modifier.weight(1f),
-                if (!s.charging && pctPerHour > 0.1) stringResource(R.string.live_time_to_empty, s.levelPct / pctPerHour) else null,
+                if (!s.charging && enoughForEta && pctPerHour > 0.1) {
+                    stringResource(R.string.live_time_to_empty, s.levelPct / pctPerHour)
+                } else null,
             )
         }
 
         // Na ładowarce wykres pokazuje głównie prąd ładowania (wartości ujemne), więc „Pobór” byłby mylący
         SectionTitle(
-            stringResource(
-                if (s.plugged != null) R.string.live_chart_title_charging else R.string.live_chart_title,
-                samples.size * 2 / 60,
-            ),
+            if (windowSec < 120) {
+                stringResource(
+                    if (s.plugged != null) R.string.live_chart_title_charging_secs else R.string.live_chart_title_secs,
+                    windowSec,
+                )
+            } else {
+                stringResource(
+                    if (s.plugged != null) R.string.live_chart_title_charging else R.string.live_chart_title,
+                    windowSec / 60,
+                )
+            },
         )
         // Przy ładowaniu prąd jest ujemny: z minY = 0 wykres byłby płaską linią na zerze
         val currents = samples.map { it.dischargeMa.toFloat() }

@@ -1,13 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Tarcza z wyciętą błyskawicą: aplikacja chroni baterię przed procesami, które ją zużywają.
-     Siatka 108 dp, wszystko mieści się w bezpiecznej strefie 66 dp. -->
+<!-- Icono adaptativo: bateria verde con lupa. Coordenadas calculadas para el lienzo de 108 dp;
+     todo el glifo cabe en el 66 % central (zona segura) para que no lo recorte ninguna mascara. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- teton -->
     <path
-        android:fillColor="#FFFFFF"
+        android:fillColor="#4ADE80"
+        android:pathData="M48.1,24.3 h10.4 a1.5,1.5 0 0 1 1.5,1.5 v4.6 h-13.4 v-4.6 a1.5,1.5 0 0 1 1.5,-1.5 z" />
+    <!-- cuerpo con hueco interior -->
+    <path
+        android:fillColor="#4ADE80"
         android:fillType="evenOdd"
-        android:pathData="M54,24L78,32V54C78,68 67,79 54,85C41,79 30,68 30,54V32Z M57,36L44,58H53L50,74L64,50H55L59,36Z" />
+        android:pathData="M43.3,30.4 h19.9 a3.9,3.9 0 0 1 3.9,3.9 v42.2 a3.9,3.9 0 0 1 -3.9,3.9 h-19.9 a3.9,3.9 0 0 1 -3.9,-3.9 v-42.2 a3.9,3.9 0 0 1 3.9,-3.9 z M44.1,33.5 h18.4 a1.6,1.6 0 0 1 1.6,1.6 v40.6 a1.6,1.6 0 0 1 -1.6,1.6 h-18.4 a1.6,1.6 0 0 1 -1.6,-1.6 v-40.6 a1.6,1.6 0 0 1 1.6,-1.6 z" />
+    <!-- nivel al 52 % -->
+    <path
+        android:fillColor="#4ADE80"
+        android:pathData="M42.5,54.5 h21.6 v21.2 a1.6,1.6 0 0 1 -1.6,1.6 h-18.4 a1.6,1.6 0 0 1 -1.6,-1.6 z" />
+    <!-- lupa -->
+    <path
+        android:pathData="M41.9,53.7 a11.8,11.8 0 1 0 23.6,0 a11.8,11.8 0 1 0 -23.6,0"
+        android:strokeColor="#F6FAF7"
+        android:strokeWidth="2.2" />
+    <path
+        android:pathData="M61.6,62.4 L73.5,73.5"
+        android:strokeColor="#F6FAF7"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round" />
+    <!-- brillo del cristal -->
+    <path
+        android:pathData="M47.1,51.3 A7,7 0 0 1 51.9,46.9"
+        android:strokeColor="#F6FAF7"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round" />
 </vector>

@@ -1,1 +1,1 @@
-Find what drains your battery, monitor charging and apply reversible fixes
+BatteryDrain: battery diagnosis, history and CSV export. No internet permission.

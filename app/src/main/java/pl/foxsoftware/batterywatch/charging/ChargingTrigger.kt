@@ -35,6 +35,7 @@ class ChargingTrigger(context: Context, params: WorkerParameters) : CoroutineWor
         if (!prefs.autoMonitor || prefs.suppressedUntilUnplug || ChargingMonitorService.activeSession.value != null) {
             return Result.success()
         }
+        prefs.pluggedAt = System.currentTimeMillis()
         if (!ChargingMonitorService.start(ctx)) {
             prefs.lastAutoStartFailedAt = System.currentTimeMillis()
             notifyTapToStart(ctx)

@@ -8,7 +8,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,8 +23,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -45,6 +42,11 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import pl.foxsoftware.batterywatch.charging.ChargingMonitorService
 import pl.foxsoftware.batterywatch.charging.ChargingTrigger
 import pl.foxsoftware.batterywatch.data.HistoryWorker
+import pl.foxsoftware.batterywatch.data.MorningReportScheduler
+import pl.foxsoftware.batterywatch.data.AppTheme
+import pl.foxsoftware.batterywatch.data.ThemeMode
+import pl.foxsoftware.batterywatch.data.ThemePrefs
+import pl.foxsoftware.batterywatch.ui.BatteryWatchTheme
 import pl.foxsoftware.batterywatch.data.PermissionStatus
 import pl.foxsoftware.batterywatch.domain.FixAction
 import pl.foxsoftware.batterywatch.ui.ActionsScreen
@@ -66,6 +68,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         HistoryWorker.schedule(this)
+        MorningReportScheduler.schedule(this)
         ChargingMonitorService.createChannels(this)
         // Gdy telefon już się ładuje, wyzwalacz odpali od razu (aplikacja jest na pierwszym planie, więc start usługi jest dozwolony)
         ChargingTrigger.arm(this)
@@ -74,8 +77,24 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handleIntent(intent)
         setContent {
             val ctx = LocalContext.current
-            val scheme = if (isSystemInDarkTheme()) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-            MaterialTheme(colorScheme = scheme) { App(vm) }
+            val themePrefs = remember { ThemePrefs(ctx) }
+            var theme by remember { mutableStateOf(themePrefs.theme) }
+            var mode by remember { mutableStateOf(themePrefs.mode) }
+            BatteryWatchTheme(theme, mode) {
+                App(
+                    vm = vm,
+                    theme = theme,
+                    onTheme = {
+                        theme = it
+                        themePrefs.theme = it
+                    },
+                    mode = mode,
+                    onMode = {
+                        mode = it
+                        themePrefs.mode = it
+                    },
+                )
+            }
         }
     }
 
@@ -99,6 +118,8 @@ class MainActivity : ComponentActivity() {
         const val TAB_LIVE = 0
         /** Indeks zakładki Ładowanie w [Tab]. */
         const val TAB_CHARGING = 1
+        /** Indice de la pestana Historial en [Tab]. */
+        const val TAB_HISTORY = 3
     }
 
     override fun onDestroy() {
@@ -120,7 +141,13 @@ private enum class Tab(val label: Int, val icon: Int) {
 }
 
 @Composable
-private fun App(vm: MainViewModel) {
+private fun App(
+    vm: MainViewModel,
+    theme: AppTheme,
+    onTheme: (AppTheme) -> Unit,
+    mode: ThemeMode,
+    onMode: (ThemeMode) -> Unit,
+) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var pending by remember { mutableStateOf<FixAction?>(null) }
     val permissions by vm.permissions.collectAsState()
@@ -168,7 +195,7 @@ private fun App(vm: MainViewModel) {
                 Tab.CHARGING -> ChargingScreen(vm)
                 Tab.DIAGNOSIS -> DiagnosisScreen(vm, onAction)
                 Tab.HISTORY -> HistoryScreen(vm)
-                Tab.ACTIONS -> ActionsScreen(vm, onAction)
+                Tab.ACTIONS -> ActionsScreen(vm, onAction, theme, onTheme, mode, onMode)
             }
         }
     }

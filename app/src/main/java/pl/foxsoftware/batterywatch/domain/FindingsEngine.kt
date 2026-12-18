@@ -61,6 +61,9 @@ object FindingsEngine {
 
     /** Słaby sygnał przez tyle % czasu na baterii daje ustalenie (dwa razy tyle: wysoka waga). */
     const val WEAK_SIGNAL_PCT = 20.0
+
+    /** Porcentaje del tiempo con el Wi-Fi caído que hace creíble hablar de conexión inestable. */
+    const val CONNECTIVITY_WIFI_DOWN_PCT = 5.0
     /** Szukanie sieci przez tyle % czasu na baterii daje ustalenie (trzy razy tyle: wysoka waga). */
     const val SCANNING_PCT = 5.0
 
@@ -196,11 +199,24 @@ object FindingsEngine {
         }
 
         // 4. Łączność
+        // Un número alto de cambios no basta: sin tiempo real de Wi-Fi caído ni señal débil medida,
+        // los cambios son ruido del sistema y no sostienen la palabra "inestable".
         val onBattH = r.timeOnBatteryMs / 3_600_000.0
-        if (onBattH > 1 && r.connectivityChanges / onBattH > 30) out += Finding(
-            "connectivity", if (r.connectivityChanges / onBattH > 100) Severity.HIGH else Severity.MEDIUM,
-            txt(R.string.finding_connectivity_title, r.connectivityChanges),
-            txt(R.string.finding_connectivity_detail, fmt(r.wifiDisconnectedMs), r.cellPoorSignalPct),
+        val changesPerHour = if (onBattH > 0) r.connectivityChanges / onBattH else 0.0
+        val wifiDownPct = if (r.timeOnBatteryMs > 0) r.wifiDisconnectedMs * 100.0 / r.timeOnBatteryMs else 0.0
+        val unstable = wifiDownPct >= CONNECTIVITY_WIFI_DOWN_PCT || r.cellPoorSignalPct >= WEAK_SIGNAL_PCT
+        val severe = wifiDownPct >= 2 * CONNECTIVITY_WIFI_DOWN_PCT || r.cellPoorSignalPct >= 2 * WEAK_SIGNAL_PCT
+        if (onBattH > 1 && changesPerHour > 30) out += Finding(
+            "connectivity",
+            when {
+                !unstable -> Severity.LOW
+                changesPerHour > 100 && severe -> Severity.HIGH
+                else -> Severity.MEDIUM
+            },
+            if (unstable) txt(R.string.finding_connectivity_title, r.connectivityChanges)
+            else txt(R.string.finding_connectivity_title_low, r.connectivityChanges),
+            if (unstable) txt(R.string.finding_connectivity_detail, fmt(r.wifiDisconnectedMs), r.cellPoorSignalPct)
+            else txt(R.string.finding_connectivity_detail_low, r.connectivityChanges, fmt(r.wifiDisconnectedMs), r.cellPoorSignalPct),
             listOf(FixAction.OpenSettings(ACTION_WIFI_SETTINGS, txt(R.string.action_wifi_settings))),
         )
         // 4b. Słaby zasięg: modem nadaje mocniej i dłużej, a bez zasięgu telefon szuka sieci
@@ -208,7 +224,8 @@ object FindingsEngine {
         if (onBattH > 1 && (r.cellPoorSignalPct >= WEAK_SIGNAL_PCT || scanningPct >= SCANNING_PCT)) out += Finding(
             "weak_signal",
             if (r.cellPoorSignalPct >= 2 * WEAK_SIGNAL_PCT || scanningPct >= 3 * SCANNING_PCT) Severity.HIGH else Severity.MEDIUM,
-            txt(R.string.finding_weak_signal_title),
+            if (r.cellPoorSignalPct >= WEAK_SIGNAL_PCT) txt(R.string.finding_weak_signal_title)
+            else txt(R.string.finding_no_service_title, fmt(r.signalScanningMs)),
             joinTxt(
                 if (r.cellPoorSignalPct >= WEAK_SIGNAL_PCT) txt(R.string.finding_weak_signal_detail, r.cellPoorSignalPct) else null,
                 if (scanningPct >= SCANNING_PCT) txt(R.string.finding_weak_signal_scanning, fmt(r.signalScanningMs)) else null,

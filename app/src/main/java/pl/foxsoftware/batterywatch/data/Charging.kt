@@ -16,15 +16,23 @@ data class ChargeSession(
     val endLevel: Int?,
     val maxTempC: Double?,
     val peakMa: Int?,
+    /** true cuando la sesión arrancó más de 2 min después del enchufe: el nivel inicial es una estimación. */
+    val startEstimated: Boolean = false,
 ) {
     val active get() = endTs == null
 }
 
-class ChargingDb(context: Context) : SQLiteOpenHelper(context, "charging.db", null, 1) {
+class ChargingDb(context: Context) : SQLiteOpenHelper(context, "charging.db", null, 2) {
+
+    companion object {
+        /** Cuanto se guardan las muestras de 10 s y las sesiones de carga. El historial de bateria no se poda. */
+        const val RETENTION_DAYS = 365
+    }
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
-            "CREATE TABLE sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, start_ts INTEGER, end_ts INTEGER, plug TEXT, max_charger_w REAL)",
+            "CREATE TABLE sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, start_ts INTEGER, end_ts INTEGER, plug TEXT, " +
+                "max_charger_w REAL, start_estimated INTEGER)",
         )
         db.execSQL(
             "CREATE TABLE samples (session_id INTEGER, ts INTEGER, level INTEGER, ma INTEGER, mv INTEGER, temp REAL, " +
@@ -33,17 +41,20 @@ class ChargingDb(context: Context) : SQLiteOpenHelper(context, "charging.db", nu
         db.execSQL("CREATE INDEX samples_session ON samples(session_id, ts)")
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) db.execSQL("ALTER TABLE sessions ADD COLUMN start_estimated INTEGER")
+    }
 
-    fun startSession(ts: Long, plug: String?, maxChargerW: Double?): Long {
-        // Trzymamy 30 dni
-        val cutoff = (ts - 30 * 86_400_000L).toString()
+    fun startSession(ts: Long, plug: String?, maxChargerW: Double?, startEstimated: Boolean = false): Long {
+        // Las muestras de 10 s y las sesiones de hace mas de un ano no aportan nada: fuera.
+        val cutoff = (ts - RETENTION_DAYS * 86_400_000L).toString()
         writableDatabase.delete("samples", "session_id IN (SELECT id FROM sessions WHERE start_ts < ?)", arrayOf(cutoff))
         writableDatabase.delete("sessions", "start_ts < ?", arrayOf(cutoff))
         return writableDatabase.insert("sessions", null, ContentValues().apply {
             put("start_ts", ts)
             put("plug", plug)
             put("max_charger_w", maxChargerW)
+            put("start_estimated", if (startEstimated) 1 else 0)
         })
     }
 
@@ -107,13 +118,15 @@ class ChargingDb(context: Context) : SQLiteOpenHelper(context, "charging.db", nu
 
     fun openSession(): ChargeSession? = sessions(1).firstOrNull { it.active }
 
-    fun sessions(limit: Int = 30): List<ChargeSession> = readableDatabase.rawQuery(
+    /** [limit] null = todas las sesiones guardadas. */
+    fun sessions(limit: Int? = null): List<ChargeSession> = readableDatabase.rawQuery(
         """
-        SELECT s.id, s.start_ts, s.end_ts, s.plug, s.max_charger_w, MIN(m.level), MAX(m.level), MAX(m.temp), MAX(m.ma)
+        SELECT s.id, s.start_ts, s.end_ts, s.plug, s.max_charger_w, MIN(m.level), MAX(m.level), MAX(m.temp), MAX(m.ma),
+               s.start_estimated
         FROM sessions s LEFT JOIN samples m ON m.session_id = s.id
-        GROUP BY s.id ORDER BY s.start_ts DESC LIMIT ?
+        GROUP BY s.id ORDER BY s.start_ts DESC${if (limit != null) " LIMIT ?" else ""}
         """.trimIndent(),
-        arrayOf(limit.toString()),
+        if (limit != null) arrayOf(limit.toString()) else emptyArray(),
     ).use { c ->
         buildList {
             while (c.moveToNext()) add(
@@ -127,6 +140,7 @@ class ChargingDb(context: Context) : SQLiteOpenHelper(context, "charging.db", nu
                     endLevel = if (c.isNull(6)) null else c.getInt(6),
                     maxTempC = if (c.isNull(7)) null else c.getDouble(7),
                     peakMa = if (c.isNull(8)) null else c.getInt(8),
+                    startEstimated = !c.isNull(9) && c.getInt(9) == 1,
                 ),
             )
         }
@@ -156,6 +170,11 @@ class ChargingPrefs(context: Context) {
     var suppressedUntilUnplug: Boolean
         get() = sp.getBoolean("suppressed", false)
         set(v) = sp.edit().putBoolean("suppressed", v).apply()
+
+    /** Momento en que el sistema vio el cargador; sirve para saber si la sesión arrancó tarde. */
+    var pluggedAt: Long
+        get() = sp.getLong("plugged_at", 0)
+        set(v) = sp.edit().putLong("plugged_at", v).apply()
 
     /** Ostatnia nieudana próba startu w tle (system zablokował usługę pierwszoplanową). */
     var lastAutoStartFailedAt: Long

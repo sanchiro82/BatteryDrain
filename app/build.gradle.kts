@@ -11,11 +11,11 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "pl.foxsoftware.batterywatch"
+        applicationId = "io.github.sanchiro82.battery"
         minSdk = 31
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.4.2"
+        versionCode = 5
+        versionName = "1.0.0"
     }
 
     // Klucz release w keystore.properties (poza gitem). Bez niego release jest podpisywany kluczem debug.
@@ -48,6 +48,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     // Blok zależności w APK jest szyfrowany kluczem Google i nikt poza Google go nie odczyta.

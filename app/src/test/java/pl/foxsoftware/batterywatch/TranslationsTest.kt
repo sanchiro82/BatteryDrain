@@ -27,7 +27,7 @@ import javax.xml.parsers.DocumentBuilderFactory
  */
 class TranslationsTest {
 
-    private val languages = mapOf("en" to "values", "pl" to "values-pl")
+    private val languages = mapOf("en" to "values", "es" to "values-es")
     private val strings = languages.mapValues { (_, dir) -> load(File("src/main/res/$dir/strings.xml")) }
     private val names: Map<Int, String> = R.string::class.java.fields.associate { it.getInt(null) to it.name }
     private val formatArg = Regex("""%(\d+\$)?[-#+0,(]*\d*(\.\d+)?[sdfxc]""")
@@ -84,22 +84,22 @@ class TranslationsTest {
     fun flashlightWithoutShortcutPointsToVendorMenu() {
         val report = BatteryStatsParser.parse(javaClass.classLoader!!.getResource("batterystats_cph2609.txt")!!.readText())
         val expected = mapOf(
-            "samsung" to "Ruchy i gesty", "motorola" to "Moto", "Google" to "System → Gesty",
-            "Xiaomi" to "Skróty gestów", "Fairphone" to "wyszukiwarce Ustawień", null to "wyszukiwarce Ustawień",
+            "samsung" to "Movimientos y gestos", "motorola" to "Moto", "Google" to "Sistema → Gestos",
+            "Xiaomi" to "Atajos de gestos", "Fairphone" to "buscador de Ajustes", null to "buscador de Ajustes",
         )
         for ((manufacturer, fragment) in expected) {
             val f = FindingsEngine.evaluate(report, DeviceSnapshot(manufacturer = manufacturer), { "App $it" }, { "com.example.app" })
                 .first { it.id == "flashlight_screen_off" }
             assertTrue("$manufacturer: przycisk bez skrótu", f.actions.isEmpty())
-            val pl = render(f.detail, "pl")
-            assertTrue("$manufacturer: \"$pl\"", pl.contains(fragment))
+            val es = render(f.detail, "es")
+            assertTrue("$manufacturer: \"$es\"", es.contains(fragment))
         }
         // Ze skrótem: przycisk zamiast tekstu o menu
         val shortcut = FixAction.OpenSettings("android.intent.action.MAIN", Txt.Raw("Gesty Moto"), component = "com.motorola.actions/.Main")
         val f = FindingsEngine.evaluate(report, DeviceSnapshot(gesturesShortcut = shortcut, manufacturer = "motorola"), { "App $it" }, { "com.example.app" })
             .first { it.id == "flashlight_screen_off" }
         assertEquals(listOf(shortcut), f.actions)
-        assertFalse(render(f.detail, "pl").contains("siekania"))
+        assertFalse(render(f.detail, "es").contains("buscador de Ajustes"))
     }
 
     /** Ścieżki, których nie uruchamia zrzut z CPH2609: dane komórkowe w tle, Wi-Fi w jądrze, zużycie bez winnych aplikacji. */

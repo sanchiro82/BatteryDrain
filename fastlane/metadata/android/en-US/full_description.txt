@@ -1,16 +1,18 @@
-BatteryWatch shows what is really draining your battery and helps you fix it. It reads the same data the system uses (dumpsys batterystats, dumpsys cpuinfo), turns it into a readable diagnosis and suggests concrete fixes. Every fix can be undone.
+BatteryDrain shows what is really draining your battery and helps you fix it. It reads the same data the system uses (dumpsys batterystats, dumpsys cpuinfo), turns it into a readable diagnosis and suggests concrete fixes. Every fix can be undone.
 
 <b>No internet permission.</b> All measurements and history stay on your phone.
 
 <b>Screens</b>
 <ul>
 <li><b>Live</b>: level, current draw (mA/W), temperature, drain rate and the processes using the most CPU (live list with Shizuku, otherwise apps by battery use since the last charge).</li>
-<li><b>Charging</b>: a monitor that runs only while plugged in. Rate in %/h, time to 80% and 100%, estimated battery capacity, peak power, overheating and thermal throttling detection, charts, 30-day history and alerts.</li>
+<li><b>Charging</b>: a monitor that runs only while plugged in. Rate in %/h, time to 80% and 100%, estimated battery capacity, peak power, overheating and thermal throttling detection, charts, full charging history and alerts.</li>
 <li><b>Diagnosis</b>: a repair plan from batterystats since the last charge: numbered steps with the estimated gain in %/h and one-tap fixes, the biggest causes of screen-off drain, hardware wakeup sources and a comparison with the previous charge cycle.</li>
-<li><b>History</b>: a sample every 15 minutes kept for 30 days, separate drain rates for screen off and screen on, time-based charts and a per-day summary.</li>
-<li><b>Actions</b>: auto-brightness, screen timeout, background scanning and restricting apps. Every change is confirmed and can be undone.</li>
+<li><b>History</b>: a sample every 15 minutes, kept without a time limit, separate drain rates for screen off and screen on, time-based charts, a per-day summary and CSV export.</li>
+<li><b>Actions</b>: auto-brightness, screen timeout, background scanning, restricting apps, colour themes and language. Every change is confirmed and can be undone.</li>
 </ul>
+
+<b>Extras in this version</b>: a morning report that compares last night's drain with your average over 30 nights, CSV export of the history, the charging sessions and a daily summary, and a complete Spanish translation.
 
 <b>Requirements</b>: the app needs system permissions (DUMP, BATTERY_STATS, WRITE_SECURE_SETTINGS) that are granted once over ADB with the setup_permissions.sh script from the repository. Shizuku is optional.
 
-The interface is available in English and Polish.
+The interface is available in English and Spanish.
