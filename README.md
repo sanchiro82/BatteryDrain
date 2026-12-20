@@ -60,8 +60,9 @@ runs out of RAM; skipping it works:
 |---|---|
 | ![History](docs/screenshots/history.jpg) | ![Actions](docs/screenshots/actions.jpg) |
 
-Light theme, English interface, fresh install: History and Charging are still empty because the app had
-just been installed.
+Light theme, English interface. The Charging tab does not fit in one screen: the table shows the session
+summary, and the [full screen](docs/screenshots/charging-full.jpg) has the level, current, temperature and
+voltage graphs and the charging history.
 
 ## Licence and credits
 

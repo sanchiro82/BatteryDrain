@@ -60,8 +60,9 @@ queda sin RAM; saltarlo funciona:
 |---|---|
 | ![Historial](docs/screenshots/history.jpg) | ![Acciones](docs/screenshots/actions.jpg) |
 
-Tema claro, interfaz en inglés, instalación recién hecha: Historial y Carga salen vacías porque la app
-acababa de instalarse.
+Tema claro, interfaz en inglés. La pestaña Carga no cabe en una pantalla: en la tabla va el resumen de la
+sesión, y la [pantalla completa](docs/screenshots/charging-full.jpg) tiene las gráficas de nivel, corriente,
+temperatura y voltaje y el historial de cargas.
 
 ## Licencia y créditos
 
