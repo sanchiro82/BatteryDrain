@@ -1,9 +1,71 @@
 # Changelog
 
-All notable changes to BatteryWatch (Strażnik Baterii) are listed here.
-The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+All notable changes to BatteryDrain are listed here. BatteryDrain is a fork of BatteryWatch (Strażnik
+Baterii) by Piotr Foks, used under the MIT licence; the original project's history is kept below under
+"Upstream history".
+
+The fork restarted the version numbers at 1.0.0, so 1.1 here follows 1.0.0 and not upstream 1.4.2.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+
+## [1.1] - 2026-12-21
+
+### Added
+
+- History: third card with the hours that fall in neither figure ("No data"), so screen off, screen on and
+  the rest add up to the selected range instead of leaving the reader to guess what is missing.
+- Daily summary CSV: battery drop in points, number of charges, maximum temperature and hours with data. The
+  apps column now starts with the time the snapshot was taken, because it is a snapshot of the cycle since
+  the last charge, not of the whole day.
+
+### Changed
+
+- CSV file names are in English and carry the selected range: `batterydrain-history-7d-2026-12-21.csv` and
+  `batterydrain-days-7d-2026-12-21.csv`, plus `batterydrain-sessions-<date>.csv` and
+  `batterydrain-session-<id>.csv` on the Charging tab. Before, the name was in Spanish and had only the date.
+- CSV numbers follow the interface language: with the app in English the separator is "," and the decimal
+  point; in Spanish it stays ";" and the decimal comma, which is what Excel in Spanish expects.
+- Morning report: only sent when there is an average of five nights to compare with. Without it the
+  notification said the night's figure and that there was nothing to compare it to, which is noise.
+- Repair plan: below one hour of data it now says there is not enough data yet, instead of "nothing to fix:
+  battery use looks normal". The conclusion and the plan's rate already needed an hour; the message did not
+  say so.
+- New icon: a segmented battery with a heart holding a plus, overlapping at the bottom right, black on white.
+  Adaptive, drawn to fill the launcher's circle without being clipped, with a monochrome layer for themed
+  icons. The old one was a battery with a magnifier on a dark green plate.
+
+### Fixed
+
+- Charging sessions that start more than two minutes after plugging in stored the level of the first 10-second
+  sample as the start level, so the charge added and the capacity estimate came out low. They now use the
+  level of the last history sample before the plug, and the session keeps saying "estimated start".
+
+## [1.0.0] - 2026-12-18
+
+First release of the fork.
+
+### Added
+
+- Spanish translation, complete, including the diagnosis findings and the CSV headers.
+- CSV export: history samples, charging sessions, the samples of a single session and a daily summary.
+- Unlimited battery history (the original pruned samples to 30 days).
+- Morning report at around 8:00 comparing last night's drain with the previous nights.
+- Colour themes: system colours (Material You), green, amber or violet, each in light and dark.
+- Adaptive icon (battery with a magnifier) with a monochrome layer for themed icons.
+- Light and dark screenshots in the README and in the F-Droid metadata.
+
+### Changed
+
+- Screen-on time is split proportionally across each sample interval, and the interval's starting state comes
+  from the previous sample, so the screen-on and screen-off cards stop landing at 0,0 h with normal use.
+- Diagnosis titles state only what was measured, so the title and the body of a card no longer contradict
+  each other.
+- Status and navigation bar icons follow the theme chosen in the app, not the system's.
+
+## Upstream history
+
+The entries below are the original project's, unchanged.
 
 ## [1.4.2] - 2026-12-15
 
@@ -111,7 +173,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Changed
 - Dates and times use the locale's format.
 
-## [1.0.0] - 2026-11-25
+## [BatteryWatch 1.0.0] - 2026-11-25
 
 First public release.
 
@@ -122,6 +184,8 @@ First public release.
 - **History**: screen-on vs screen-off drain, sampled every 15 minutes.
 - **Actions**: brightness, timeout, background scanning, restricting apps. Every change can be undone.
 
+[1.1]: https://github.com/sanchiro82/BatteryDrain/compare/batterydrain-1.0.0...batterydrain-1.1
+[1.0.0]: https://github.com/sanchiro82/BatteryDrain/releases/tag/batterydrain-1.0.0
 [1.4.2]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.3.2...v1.4.0
@@ -130,4 +194,4 @@ First public release.
 [1.3.0]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/FoxSoftware-code/BatteryWatch/releases/tag/v1.0.0
+[BatteryWatch 1.0.0]: https://github.com/FoxSoftware-code/BatteryWatch/releases/tag/v1.0.0
