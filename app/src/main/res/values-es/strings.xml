@@ -8,6 +8,7 @@
     <string name="screen_on">Pantalla encendida</string>
     <string name="screen_off">Pantalla apagada</string>
     <string name="stat_no_data">Sin datos</string>
+    <string name="stat_charging">Cargando</string>
     <string name="temperature">Temperatura</string>
     <string name="chart_temperature">Temperatura [°C]</string>
     <string name="chart_not_enough">No hay datos suficientes para el gráfico</string>
@@ -238,7 +239,7 @@
     <string name="hist_1y">1 año</string>
     <string name="hist_all">Todo</string>
     <string name="hist_show_all_days">Ver los %1$d días</string>
-    <string name="csv_export_samples">Exportar CSV</string>
+    <string name="csv_export_samples">Exportar CSV (%1$s)</string>
     <string name="csv_export_sessions">Exportar sesiones (CSV)</string>
     <string name="csv_export_session">Exportar esta sesión (CSV)</string>
     <string name="csv_saved">CSV guardado</string>
@@ -255,7 +256,7 @@
     <string name="csv_h_status">estado</string>
     <string name="csv_h_locked">bloqueado (0/1)</string>
     <string name="csv_h_dozing">en reposo profundo ahora (0/1)</string>
-    <string name="csv_export_days">Exportar resumen diario (CSV)</string>
+    <string name="csv_export_days">Exportar resumen diario (%1$s)</string>
     <string name="csv_h_day">día</string>
     <string name="csv_h_screen_on_hours">horas de pantalla encendida</string>
     <string name="csv_h_off_rate">ritmo con pantalla apagada</string>
@@ -307,7 +308,12 @@
     <string name="about_close">Cerrar</string>
     <string name="hist_samples">Muestra cada ~15 min (WorkManager). Guardadas: %1$d</string>
     <string name="hist_samples_since">Muestra cada ~15 min (WorkManager). Guardadas: %1$d desde %2$s</string>
+    <string name="battery_exempt_title">Optimización de batería</string>
+    <string name="battery_exempt_on">Sin restricciones: Android no limita el muestreo.</string>
+    <string name="battery_exempt_off">Android puede pausar el muestreo cuando el móvil está quieto, y el historial se queda con huecos.</string>
+    <string name="battery_exempt_button">Permitir sin restricciones</string>
     <string name="hist_from_hours">de %1$.1f h</string>
+    <string name="hist_window_total">El rango elegido son %1$.1f h</string>
     <string name="hist_level_chart" formatted="false">Nivel de batería [%] (fondo: pantalla encendida)</string>
     <string name="hist_days">Batería consumida por día</string>
     <string name="hist_days_note">Suma de todas las bajadas de nivel del día, así que puede pasar del 100% si cargaste a medias. «Parcial» significa que el teléfono no guardó muestras durante una parte del día.</string>
@@ -383,6 +389,26 @@
     <string name="plan_info">Otras conclusiones (%1$d)</string>
     <string name="plan_details">Datos detallados</string>
     <string name="diag_reanalyze">Analizar otra vez</string>
+    <string name="diag_export_apps">Exportar tabla de apps (CSV)</string>
+    <string name="diag_export_log">Exportar registro del sistema (TXT)</string>
+    <string name="diag_export_note">El registro es el informe de batería del propio sistema, el mismo con el que se construye esta pantalla.</string>
+    <string name="log_saved">Registro guardado</string>
+    <string name="log_failed">No se pudo guardar el registro</string>
+    <string name="log_no_permission">No se pudo leer el registro del sistema: la app necesita el permiso DUMP.</string>
+    <string name="csv_a_app">app</string>
+    <string name="csv_a_uid">uid</string>
+    <string name="csv_a_total">mAh totales</string>
+    <string name="csv_a_off">mAh pantalla apagada</string>
+    <string name="csv_a_on">mAh pantalla encendida</string>
+    <string name="csv_a_charging">mAh cargando</string>
+    <string name="csv_a_share">% del total en batería</string>
+    <string name="csv_a_foreground">min en primer plano</string>
+    <string name="csv_a_background">min en segundo plano</string>
+    <string name="csv_a_cached">min en caché</string>
+    <string name="csv_a_wakeups">wake-ups</string>
+    <string name="csv_a_cpu">min de CPU</string>
+    <string name="csv_a_wifi">MB wifi</string>
+    <string name="csv_a_mobile">MB datos</string>
     <string name="diag_since">Datos desde la última carga completa · analizado a las %1$s</string>
     <string name="diag_on_battery">Con batería</string>
     <string name="diag_dropped">bajó %1$d–%2$d%%</string>

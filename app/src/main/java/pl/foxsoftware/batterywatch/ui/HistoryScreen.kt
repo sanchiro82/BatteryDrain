@@ -16,6 +16,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -29,9 +30,13 @@ import android.provider.Settings
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import pl.foxsoftware.batterywatch.R
+import pl.foxsoftware.batterywatch.data.BatteryOptimization
 import pl.foxsoftware.batterywatch.data.CsvExport
 import pl.foxsoftware.batterywatch.data.MorningReportPrefs
 import pl.foxsoftware.batterywatch.data.MorningReportScheduler
@@ -58,16 +63,19 @@ fun HistoryScreen(vm: MainViewModel) {
     }
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+        // El nombre del rango se usa también en los botones de exportar, para que digan qué llevan dentro.
+        val rangeOptions = listOf(
+            24 to "24 h",
+            72 to stringResource(R.string.hist_3d),
+            168 to stringResource(R.string.hist_7d),
+            720 to stringResource(R.string.hist_30d),
+            2160 to stringResource(R.string.hist_90d),
+            8760 to stringResource(R.string.hist_1y),
+            null to stringResource(R.string.hist_all),
+        )
+        val rangeLabel = rangeOptions.firstOrNull { it.first == hours }?.second ?: rangeOptions.first().second
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(
-                24 to "24 h",
-                72 to stringResource(R.string.hist_3d),
-                168 to stringResource(R.string.hist_7d),
-                720 to stringResource(R.string.hist_30d),
-                2160 to stringResource(R.string.hist_90d),
-                8760 to stringResource(R.string.hist_1y),
-                null to stringResource(R.string.hist_all),
-            ).forEach { (h, label) ->
+            rangeOptions.forEach { (h, label) ->
                 FilterChip(selected = hours == h, onClick = { hours = h }, label = { Text(label) })
             }
         }
@@ -122,9 +130,14 @@ fun HistoryScreen(vm: MainViewModel) {
         )
         val csvHeaders = historyCsvHeaders()
         CsvExportButton(
-            label = stringResource(R.string.csv_export_samples),
+            label = stringResource(R.string.csv_export_samples, rangeLabel),
             suggestedName = { CsvExport.rangedFileName("history", hours, LocalDate.now()) },
         ) { CsvExport.samplesCsv(csvHeaders, samples, csvStyle) }
+        // Cuatro tarjetas en dos filas: apagada y encendida arriba, cargando y sin datos abajo. Cada tramo
+        // va a una sola tarjeta, así que las cuatro suman el rango entero.
+        val windowHours = (h.to - h.from) / 3_600_000.0
+        val noDataHours = (windowHours - stats.screenOffHours - stats.screenOnHours - stats.chargingHours)
+            .coerceAtLeast(0.0)
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatTile(
                 stringResource(R.string.screen_off),
@@ -138,15 +151,54 @@ fun HistoryScreen(vm: MainViewModel) {
                 Modifier.weight(1f),
                 stringResource(R.string.hist_from_hours, stats.screenOnHours),
             )
-            // Lo que no cae en ninguna de las dos: huecos de muestreo o sin permiso de uso. Así las tres suman la ventana.
-            val windowHours = (h.to - h.from) / 3_600_000.0
-            val noDataHours = (windowHours - stats.screenOffHours - stats.screenOnHours).coerceAtLeast(0.0)
+        }
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatTile(
+                stringResource(R.string.stat_charging),
+                "%.1f h".format(stats.chargingHours),
+                Modifier.weight(1f),
+                stringResource(R.string.hist_from_hours, windowHours),
+            )
             StatTile(
                 stringResource(R.string.stat_no_data),
                 "%.1f h".format(noDataHours),
                 Modifier.weight(1f),
                 stringResource(R.string.hist_from_hours, windowHours),
             )
+        }
+        Text(
+            stringResource(R.string.hist_window_total, windowHours),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+
+        // Exención de optimización de batería: opcional, y solo se ofrece si aún no la tiene.
+        var exempt by remember { mutableStateOf(BatteryOptimization.isExempt(ctx)) }
+        val lifecycleOwner = LocalLifecycleOwner.current
+        DisposableEffect(lifecycleOwner) {
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) exempt = BatteryOptimization.isExempt(ctx)
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        }
+        Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.battery_exempt_title), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(if (exempt) R.string.battery_exempt_on else R.string.battery_exempt_off),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (!exempt) {
+                    TextButton(onClick = { BatteryOptimization.request(ctx) }) {
+                        Text(stringResource(R.string.battery_exempt_button))
+                    }
+                }
+            }
         }
         SectionTitle(stringResource(R.string.hist_level_chart))
         TimeLineChart(h.levelSeries, h.from, h.to, minY = 0f, maxY = 100f)
@@ -174,7 +226,7 @@ fun HistoryScreen(vm: MainViewModel) {
             }
             val dayHeaders = dailyCsvHeaders()
             CsvExportButton(
-                label = stringResource(R.string.csv_export_days),
+                label = stringResource(R.string.csv_export_days, rangeLabel),
                 suggestedName = { CsvExport.rangedFileName("days", hours, LocalDate.now()) },
             ) {
                 CsvExport.dailyCsv(

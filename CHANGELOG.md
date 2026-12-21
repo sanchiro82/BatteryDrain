@@ -9,6 +9,38 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- History, **Charging** card: a fourth figure under the two screen rates showing the hours the phone spent
+  plugged in within the selected range. Before, those hours were taken out of both rates and then landed in
+  "No data", so a night on the charger looked like missing samples. The four cards (screen off, screen on,
+  charging, no data) add up to the selected range, and the line underneath says how many hours that is. No
+  setting: the card is there whenever the range has charging in it.
+- History, **Battery optimization** card, with the button **Allow unrestricted** (Spanish: *Permitir sin
+  restricciones*): it sits under the four cards and only shows up while the app is not exempt from battery
+  optimization. The button opens the system dialog that lets the app keep sampling with the screen off; once
+  granted, the card reads "Unrestricted: Android leaves the sampling alone" and the button goes away. Nothing
+  is forced: without the exemption the app works the same, only with possible gaps in the history.
+- Diagnosis, **Export app table (CSV)** button (Spanish: *Exportar tabla de apps (CSV)*), next to *Analyze
+  again*: writes `batterydrain-apps-<date>.csv`, one row per app that used any battery, sorted by consumption
+  with the screen on or off. Columns: app name, uid, total mAh since the last full charge, mAh with the screen
+  off, mAh with the screen on, mAh while charging, share of the on-battery total, minutes in the foreground,
+  in the background and cached, wake-up alarms, CPU minutes, and Wi-Fi and mobile megabytes. The field
+  separator and the decimal follow the app language, like the other CSVs.
+- Diagnosis, **Export system log (TXT)** button (Spanish: *Exportar registro del sistema (TXT)*): writes
+  `batterydrain-batterystats-<date>.txt` with the phone's own battery report, the whole `dumpsys batterystats`
+  output the app reads to build the screen, as plain text to hand to another program. It is read when the
+  button is pressed, not when the screen opens. Needs the DUMP permission granted by adb; if it is missing,
+  a message says so instead of writing an empty file.
+- Diagnosis: a line under those two buttons explaining that the log is the system's own battery report, the
+  same one the screen is built from.
+
+### Changed
+
+- History: the two export buttons name the selected range in their label, **Export CSV (7 days)** and
+  **Export daily summary (7 days)**, with the same seven options as the chips above (24 h, 3 days, 7 days,
+  30 days, 90 days, 1 year, All). The file name already carried the range; the label did not.
+
 ## [1.1] - 2026-12-21
 
 ### Added

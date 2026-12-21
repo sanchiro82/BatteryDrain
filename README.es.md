@@ -17,12 +17,15 @@ se puede elegir por aplicación: Ajustes → Aplicaciones → BatteryDrain → I
 
 - **Historial de batería sin límite.** El original podaba las muestras a 30 días; este las conserva. Las
   muestras de carga (una cada 10 s) sí se podan al año, para que la base no crezca sin freno.
-- **Exportación a CSV**: muestras del historial, sesiones de carga, las muestras de una sesión concreta y un
-  resumen diario (horas de pantalla, ritmo con pantalla apagada, batería bajada, cargas, temperatura máxima,
-  reposo profundo, horas con datos y las tres apps que más gastaron con la pantalla apagada). El nombre del
-  fichero lleva el rango elegido (`batterydrain-history-7d-2026-12-21.csv`), y el separador y los decimales
-  siguen el idioma de la interfaz: ";" y coma en español, para que Excel en español lo abra bien, "," y punto
-  en inglés.
+- **Exportación a CSV**: muestras del historial, un resumen diario (horas de pantalla, ritmo con pantalla
+  apagada, batería bajada, cargas, temperatura máxima, reposo profundo, horas con datos y las tres apps que más
+  gastaron con la pantalla apagada), sesiones de carga, las muestras de una sesión concreta y la tabla de apps
+  de Diagnóstico. Los botones: **Exportar CSV** y **Exportar resumen diario** en Historial, **Exportar sesiones
+  (CSV)** y **Exportar esta sesión (CSV)** en Carga, **Exportar tabla de apps (CSV)** en Diagnóstico. Esa
+  pantalla tiene además **Exportar registro del sistema (TXT)**, que guarda el informe de batería del propio
+  móvil en texto plano. El nombre del fichero lleva el rango elegido (`batterydrain-history-7d-2026-12-21.csv`),
+  y el separador y los decimales siguen el idioma de la interfaz: ";" y coma en español, para que Excel en
+  español lo abra bien, "," y punto en inglés.
 - **Informe de la mañana**: sobre las 8:00 compara el consumo de la noche con la media de las 30 noches anteriores.
 - **Temas de color**: colores del sistema (Material You), verde, ámbar o violeta, cada uno en claro y oscuro.
 - **Traducción completa al español**, incluidas las conclusiones del diagnóstico y las cabeceras del CSV.

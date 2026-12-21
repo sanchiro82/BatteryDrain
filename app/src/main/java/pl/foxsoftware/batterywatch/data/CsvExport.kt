@@ -75,6 +75,57 @@ object CsvExport {
     fun rangedFileName(kind: String, hours: Int?, date: LocalDate): String =
         "batterydrain-$kind-${rangeTag(hours)}-$date.csv"
 
+    /** Nombre del fichero de la tabla de apps de Diagnóstico. */
+    fun appsFileName(date: LocalDate): String = "batterydrain-apps-$date.csv"
+
+    /** Nombre del volcado del registro de batería del sistema. */
+    fun systemLogFileName(date: LocalDate): String = "batterydrain-batterystats-$date.txt"
+
+    /** Una fila por app de la tabla de Diagnóstico. Tiempos en ms y bytes en bruto; el CSV los pasa a minutos y MB. */
+    data class AppRow(
+        val name: String,
+        val uid: Int,
+        val totalMah: Double,
+        val screenOffMah: Double,
+        val screenOnMah: Double,
+        val chargingMah: Double,
+        /** Porcentaje sobre el total en batería de todas las apps; null si no hay total. */
+        val sharePct: Double?,
+        val foregroundMs: Long,
+        val backgroundMs: Long,
+        val cachedMs: Long,
+        val wakeups: Int,
+        val cpuMs: Long,
+        val wifiBytes: Long,
+        val mobileBytes: Long,
+    )
+
+    /** Tabla de apps de Diagnóstico: una fila por app, con el consumo y los tiempos que enseña la pantalla. */
+    fun appsCsv(headers: List<String>, rows: List<AppRow>, style: Style): String = buildString {
+        append(header(headers, style))
+        for (a in rows) {
+            append(
+                row(
+                    style,
+                    a.name,
+                    a.uid.toString(),
+                    num(a.totalMah, style),
+                    num(a.screenOffMah, style),
+                    num(a.screenOnMah, style),
+                    num(a.chargingMah, style),
+                    num(a.sharePct, style),
+                    num(a.foregroundMs / 60_000.0, style, 0),
+                    num(a.backgroundMs / 60_000.0, style, 0),
+                    num(a.cachedMs / 60_000.0, style, 0),
+                    a.wakeups.toString(),
+                    num(a.cpuMs / 60_000.0, style, 0),
+                    num(a.wifiBytes / 1_048_576.0, style),
+                    num(a.mobileBytes / 1_048_576.0, style),
+                ),
+            ).append(EOL)
+        }
+    }
+
     /** Muestras del historial: una fila por muestra de ~15 min. */
     fun samplesCsv(headers: List<String>, samples: List<Sample>, style: Style): String = buildString {
         append(header(headers, style))

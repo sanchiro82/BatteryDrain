@@ -49,6 +49,8 @@ data class HistoryStats(
     val screenOnPctPerHour: Double?,
     val screenOffHours: Double,
     val screenOnHours: Double,
+    /** Horas con el cargador puesto: no son consumo, pero tampoco un hueco. */
+    val chargingHours: Double,
 )
 
 class HistoryDb(context: Context) : SQLiteOpenHelper(context, "history.db", null, 2) {
@@ -140,10 +142,14 @@ class HistoryDb(context: Context) : SQLiteOpenHelper(context, "history.db", null
          * dos cifras se quedaban en 0,0 h.
          */
         fun stats(samples: List<Sample>): HistoryStats {
-            var offDrop = 0.0; var offH = 0.0; var onDrop = 0.0; var onH = 0.0
+            var offDrop = 0.0; var offH = 0.0; var onDrop = 0.0; var onH = 0.0; var chargeH = 0.0
             for ((a, b) in samples.zipWithNext()) {
                 val h = (b.timestamp - a.timestamp) / 3_600_000.0
-                if (a.charging || b.charging || h <= 0 || h > MAX_GAP_MS / 3_600_000.0) continue
+                if (h <= 0) continue
+                // El tiempo cargando no es consumo y no entra en los porcentajes, pero se cuenta aparte:
+                // antes se quedaba fuera de todo y acababa sumado en «sin datos», que no era verdad.
+                if (a.charging || b.charging) { chargeH += h; continue }
+                if (h > MAX_GAP_MS / 3_600_000.0) continue
                 if (!b.screenKnown) continue
                 val drop = (a.levelPct - b.levelPct).toDouble()
                 if (drop < 0) continue
@@ -158,6 +164,7 @@ class HistoryDb(context: Context) : SQLiteOpenHelper(context, "history.db", null
                 screenOnPctPerHour = if (onH >= 0.5) onDrop / onH else null,
                 screenOffHours = offH,
                 screenOnHours = onH,
+                chargingHours = chargeH,
             )
         }
     }

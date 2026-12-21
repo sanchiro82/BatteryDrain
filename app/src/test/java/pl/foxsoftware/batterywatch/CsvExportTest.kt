@@ -37,6 +37,22 @@ class CsvExportTest {
     )
 
     @Test
+    fun appsTableHasOneRowPerAppInBothStyles() {
+        val headers = listOf("app", "uid", "total mAh", "% of on-battery")
+        val rows = listOf(
+            CsvExport.AppRow(
+                name = "Chrome", uid = 10123, totalMah = 49.0, screenOffMah = 40.0, screenOnMah = 9.0,
+                chargingMah = 0.0, sharePct = 62.5, foregroundMs = 60_000, backgroundMs = 120_000,
+                cachedMs = 0, wakeups = 3, cpuMs = 90_000, wifiBytes = 1_048_576, mobileBytes = 0,
+            ),
+        )
+        val en = CsvExport.appsCsv(headers, rows, CsvExport.Style.English)
+        assertTrue(en.contains("Chrome,10123,49.0,40.0,9.0,0.0,62.5,1,2,0,3,2,1.0,0.0"))
+        val es = CsvExport.appsCsv(headers, rows, CsvExport.Style.Spanish)
+        assertTrue(es.contains("Chrome;10123;49,0;40,0;9,0;0,0;62,5;1;2;0;3;2;1,0;0,0"))
+    }
+
+    @Test
     fun startsWithBomAndHeader() {
         val csv = CsvExport.samplesCsv(sampleHeaders, listOf(sample(1_700_000_000_000L, 80)), es)
         assertTrue(csv.startsWith(CsvExport.BOM))

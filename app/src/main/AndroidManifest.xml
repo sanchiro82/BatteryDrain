@@ -18,6 +18,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Pływająca nakładka z bieżącym prądem (włączana przełącznikiem na ekranie Na żywo) -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 

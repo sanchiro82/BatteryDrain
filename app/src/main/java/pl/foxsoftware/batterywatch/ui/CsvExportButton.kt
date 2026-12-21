@@ -21,18 +21,21 @@ fun CsvExportButton(
     label: String,
     suggestedName: () -> String,
     modifier: Modifier = Modifier,
+    mime: String = "text/csv",
+    savedText: Int = R.string.csv_saved,
+    failedText: Int = R.string.csv_failed,
     build: () -> String,
 ) {
     val ctx = LocalContext.current
     val currentBuild by rememberUpdatedState(build)
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(mime)) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         val ok = runCatching {
             val text = currentBuild()
             ctx.contentResolver.openOutputStream(uri)?.use { out -> out.write(text.toByteArray(Charsets.UTF_8)) }
                 ?: error("no output stream for $uri")
         }.isSuccess
-        Toast.makeText(ctx, if (ok) R.string.csv_saved else R.string.csv_failed, Toast.LENGTH_SHORT).show()
+        Toast.makeText(ctx, if (ok) savedText else failedText, Toast.LENGTH_SHORT).show()
     }
     TextButton(onClick = { launcher.launch(suggestedName()) }, modifier = modifier) {
         Text(label)

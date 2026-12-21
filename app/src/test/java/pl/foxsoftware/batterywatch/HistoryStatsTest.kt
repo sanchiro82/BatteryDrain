@@ -57,6 +57,25 @@ class HistoryStatsTest {
     }
 
     @Test
+    fun chargingTimeIsCountedApartAndDoesNotDiluteTheRates() {
+        // 4 h cargando entre dos tramos de descarga: fuera de los porcentajes, pero como horas de carga
+        val samples = listOf(
+            sample(0, 80, 0.0),
+            sample(2 * hour, 74, 0.0),
+            sample(3 * hour, 78, 0.0, charging = true),
+            sample(5 * hour, 95, 0.0, charging = true),
+            sample(6 * hour, 95, 0.0),
+            sample(8 * hour, 93, 0.0),
+        )
+        val stats = HistoryDb.stats(samples)
+        assertEquals(4.0, stats.chargingHours, 1e-6)
+        assertEquals(4.0, stats.screenOffHours, 1e-6)
+        assertEquals(0.0, stats.screenOnHours, 1e-6)
+        // 8 puntos en 4 h sin cargar: la carga no diluye la media
+        assertEquals(2.0, stats.screenOffPctPerHour!!, 1e-6)
+    }
+
+    @Test
     fun levelRisingIsNotCountedAsDrain() {
         val stats = HistoryDb.stats(listOf(sample(0, 60, 0.0), sample(2 * hour, 70, 0.0)))
         assertEquals(0.0, stats.screenOffHours, 1e-6)

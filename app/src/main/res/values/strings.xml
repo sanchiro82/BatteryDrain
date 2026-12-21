@@ -8,6 +8,7 @@
     <string name="screen_on">Screen on</string>
     <string name="screen_off">Screen off</string>
     <string name="stat_no_data">No data</string>
+    <string name="stat_charging">Charging</string>
     <string name="temperature">Temperature</string>
     <string name="chart_temperature">Temperature [°C]</string>
     <string name="chart_not_enough">Not enough data for a chart</string>
@@ -238,7 +239,7 @@
     <string name="hist_1y">1 year</string>
     <string name="hist_all">All</string>
     <string name="hist_show_all_days">Show all %1$d days</string>
-    <string name="csv_export_samples">Export CSV</string>
+    <string name="csv_export_samples">Export CSV (%1$s)</string>
     <string name="csv_export_sessions">Export sessions (CSV)</string>
     <string name="csv_export_session">Export this session (CSV)</string>
     <string name="csv_saved">CSV saved</string>
@@ -255,7 +256,7 @@
     <string name="csv_h_status">status</string>
     <string name="csv_h_locked">locked (0/1)</string>
     <string name="csv_h_dozing">deep sleep now (0/1)</string>
-    <string name="csv_export_days">Export daily summary (CSV)</string>
+    <string name="csv_export_days">Export daily summary (%1$s)</string>
     <string name="csv_h_day">day</string>
     <string name="csv_h_screen_on_hours">screen on hours</string>
     <string name="csv_h_off_rate">screen off rate</string>
@@ -307,7 +308,12 @@
     <string name="about_close">Close</string>
     <string name="hist_samples">Sampled every ~15 min (WorkManager). Saved: %1$d</string>
     <string name="hist_samples_since">Sampled every ~15 min (WorkManager). Saved: %1$d since %2$s</string>
+    <string name="battery_exempt_title">Battery optimization</string>
+    <string name="battery_exempt_on">Unrestricted: Android leaves the sampling alone.</string>
+    <string name="battery_exempt_off">Android may pause the sampling while the phone is idle, which leaves gaps in the history.</string>
+    <string name="battery_exempt_button">Allow unrestricted</string>
     <string name="hist_from_hours">from %1$.1f h</string>
+    <string name="hist_window_total">The selected range is %1$.1f h</string>
     <string name="hist_level_chart" formatted="false">Battery level [%] (background: screen on)</string>
     <string name="hist_days">Battery used per day</string>
     <string name="hist_days_note">Sum of all drops in battery level during the day, so it can go over 100% if you topped up. "Partial" means the phone saved no samples for part of the day.</string>
@@ -383,6 +389,26 @@
     <string name="plan_info">Other findings (%1$d)</string>
     <string name="plan_details">Detailed data</string>
     <string name="diag_reanalyze">Analyze again</string>
+    <string name="diag_export_apps">Export app table (CSV)</string>
+    <string name="diag_export_log">Export system log (TXT)</string>
+    <string name="diag_export_note">The log is the system\'s own battery report: the same one this screen is built from.</string>
+    <string name="log_saved">Log saved</string>
+    <string name="log_failed">Could not save the log</string>
+    <string name="log_no_permission">The system log could not be read: the app needs the DUMP permission.</string>
+    <string name="csv_a_app">app</string>
+    <string name="csv_a_uid">uid</string>
+    <string name="csv_a_total">total mAh</string>
+    <string name="csv_a_off">screen off mAh</string>
+    <string name="csv_a_on">screen on mAh</string>
+    <string name="csv_a_charging">charging mAh</string>
+    <string name="csv_a_share">% of on-battery</string>
+    <string name="csv_a_foreground">foreground min</string>
+    <string name="csv_a_background">background min</string>
+    <string name="csv_a_cached">cached min</string>
+    <string name="csv_a_wakeups">wake-ups</string>
+    <string name="csv_a_cpu">cpu min</string>
+    <string name="csv_a_wifi">wifi MB</string>
+    <string name="csv_a_mobile">mobile MB</string>
     <string name="diag_since">Data since the last full charge · analyzed at %1$s</string>
     <string name="diag_on_battery">On battery</string>
     <string name="diag_dropped">dropped %1$d–%2$d%%</string>

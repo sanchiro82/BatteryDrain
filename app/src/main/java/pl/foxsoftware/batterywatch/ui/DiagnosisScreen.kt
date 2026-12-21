@@ -37,15 +37,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.launch
 import pl.foxsoftware.batterywatch.R
 import pl.foxsoftware.batterywatch.data.AppUsage
+import pl.foxsoftware.batterywatch.data.CsvExport
+import pl.foxsoftware.batterywatch.data.ShellRunner
+import java.time.LocalDate
 import pl.foxsoftware.batterywatch.data.BatteryStatsParser
 import pl.foxsoftware.batterywatch.data.BatteryStatsReport
 import pl.foxsoftware.batterywatch.data.TimedEntry
@@ -91,6 +101,54 @@ fun DiagnosisScreen(vm: MainViewModel, onAction: (FixAction) -> Unit) {
             }
         }
         val r = state.report ?: return@LazyColumn
+        // Exportaciones: la tabla de apps de esta pantalla y el registro de batería del propio sistema.
+        val onBatteryTotal = r.apps.sumOf { it.onBatteryMah }
+        item {
+            // Las cabeceras y el formato se resuelven aquí dentro: esto es lo que se puede componer.
+            val appCsvHeaders = appHeaders()
+            val csvStyle = CsvExport.Style.forLocale(LocalConfiguration.current.locales[0])
+            Column(Modifier.padding(top = 8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CsvExportButton(
+                        label = stringResource(R.string.diag_export_apps),
+                        suggestedName = { CsvExport.appsFileName(LocalDate.now()) },
+                    ) {
+                        CsvExport.appsCsv(
+                            appCsvHeaders,
+                            r.apps
+                                .filter { it.totalMah > 0 }
+                                .sortedByDescending { it.onBatteryMah }
+                                .map { a ->
+                                    CsvExport.AppRow(
+                                        name = vm.names.name(a.uid),
+                                        uid = a.uid,
+                                        totalMah = a.totalMah,
+                                        screenOffMah = a.onBatteryScreenOffMah,
+                                        screenOnMah = a.onBatteryScreenOnMah,
+                                        chargingMah = a.chargingMah,
+                                        sharePct = if (onBatteryTotal > 0) a.onBatteryMah / onBatteryTotal * 100 else null,
+                                        foregroundMs = a.topMs,
+                                        backgroundMs = a.backgroundMs,
+                                        cachedMs = a.cachedMs,
+                                        wakeups = a.wakeupAlarms,
+                                        cpuMs = a.cpuUserMs + a.cpuSystemMs,
+                                        wifiBytes = a.wifiRxBytes,
+                                        mobileBytes = a.mobileRxBytes,
+                                    )
+                                },
+                            csvStyle,
+                        )
+                    }
+                    SystemLogButton()
+                }
+                Text(
+                    stringResource(R.string.diag_export_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
         val plan = RepairPlanner.build(
             state.findings,
             r.screenOffPctPerHour.takeIf { r.screenOffTimeMs >= 3_600_000 },
@@ -459,5 +517,57 @@ private fun TimedList(title: String, entries: List<TimedEntry>, owner: (TimedEnt
                 )
             }
         }
+    }
+}
+
+/** Cabeceras del CSV de apps, en el idioma con el que se está pintando la pantalla. */
+@Composable
+private fun appHeaders(): List<String> = listOf(
+    stringResource(R.string.csv_a_app),
+    stringResource(R.string.csv_a_uid),
+    stringResource(R.string.csv_a_total),
+    stringResource(R.string.csv_a_off),
+    stringResource(R.string.csv_a_on),
+    stringResource(R.string.csv_a_charging),
+    stringResource(R.string.csv_a_share),
+    stringResource(R.string.csv_a_foreground),
+    stringResource(R.string.csv_a_background),
+    stringResource(R.string.csv_a_cached),
+    stringResource(R.string.csv_a_wakeups),
+    stringResource(R.string.csv_a_cpu),
+    stringResource(R.string.csv_a_wifi),
+    stringResource(R.string.csv_a_mobile),
+)
+
+/**
+ * Volcado del registro de batería del sistema (`dumpsys batterystats`) a un .txt para compartir.
+ * Se lee al pulsar, no al abrir la pantalla: el volcado pesa y solo se paga cuando se pide.
+ */
+@Composable
+private fun SystemLogButton() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var text by remember { mutableStateOf<String?>(null) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val body = text ?: return@rememberLauncherForActivityResult
+        val ok = runCatching {
+            ctx.contentResolver.openOutputStream(uri)?.use { out -> out.write(body.toByteArray(Charsets.UTF_8)) }
+                ?: error("no output stream for " + uri)
+        }.isSuccess
+        Toast.makeText(ctx, if (ok) R.string.log_saved else R.string.log_failed, Toast.LENGTH_SHORT).show()
+    }
+    TextButton(onClick = {
+        scope.launch {
+            val body = runCatching { ShellRunner.dumpsys("batterystats") }.getOrNull()
+            if (body.isNullOrBlank()) {
+                Toast.makeText(ctx, R.string.log_no_permission, Toast.LENGTH_LONG).show()
+            } else {
+                text = body
+                launcher.launch(CsvExport.systemLogFileName(LocalDate.now()))
+            }
+        }
+    }) {
+        Text(stringResource(R.string.diag_export_log))
     }
 }

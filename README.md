@@ -17,9 +17,12 @@ later you can also pick it per app: Settings → Apps → BatteryDrain → Langu
 
 - **Unlimited battery history.** The original pruned samples to 30 days; this one keeps them. Charging
   samples (one every 10 s) are still pruned after a year so the database does not grow forever.
-- **CSV export**: history samples, charging sessions, the samples of a single session, and a daily summary
-  (screen-on hours, screen-off rate, battery drop, charges, max temperature, deep sleep share, hours with data
-  and the three apps that drained most with the screen off). The file name carries the range you picked
+- **CSV export**: history samples, a daily summary (screen-on hours, screen-off rate, battery drop, charges,
+  max temperature, deep sleep share, hours with data and the three apps that drained most with the screen off),
+  charging sessions, the samples of a single session, and the app table of the Diagnosis screen. The buttons:
+  **Export CSV** and **Export daily summary** in History, **Export sessions (CSV)** and **Export this session
+  (CSV)** in Charging, **Export app table (CSV)** in Diagnosis. That screen also has **Export system log
+  (TXT)**, which saves the phone's own battery report as plain text. The file name carries the range you picked
   (`batterydrain-history-7d-2026-12-21.csv`), and the separator and decimals follow the interface language:
   ";" and comma in Spanish, so Excel in Spanish opens it correctly, "," and point in English.
 - **Morning report**: around 8:00 it compares last night's drain with your average over the previous 30 nights.
