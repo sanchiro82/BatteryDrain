@@ -43,6 +43,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   confirmation spoke in the first person ("I'll open the app's settings"), which no other text does.
 - Charging: the "Health (system)" row is hidden when Android does not report it, instead of showing "unknown".
 - Charging: deleting a session asks for confirmation before removing it and its samples.
+- Charging: the four charts of a session (level, current, temperature, voltage) now use a time axis: each
+  point takes the width of the time it covers instead of the same width as every other sample. The grey band
+  that marks the screen being on is worked out by time too, so it matches the "Screen on" percentage of the
+  summary instead of looking wider when the phone was sampled more often with the screen on.
 
 ## [1.2] - 2026-12-21
 

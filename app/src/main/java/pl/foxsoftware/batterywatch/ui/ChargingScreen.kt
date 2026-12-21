@@ -181,19 +181,30 @@ fun ChargingScreen(vm: MainViewModel) {
         }
 
         if (d.samples.size >= 2) {
-            val down = { v: List<Float> -> ChargingAnalyzer.downsample(v) }
+            // Eje de tiempo en los cuatro gráficos: cada punto ocupa el ancho de su tramo, así que la banda de
+            // pantalla encendida mide tiempo y coincide con el porcentaje del resumen.
+            val level = ChargingAnalyzer.timeBuckets(d.samples) { it.levelPct.toFloat() }
+            val current = ChargingAnalyzer.timeBuckets(d.samples) { it.currentMa.toFloat() }
+            val temp = ChargingAnalyzer.timeBuckets(d.samples) { it.temperatureC.toFloat() }
+            val volt = ChargingAnalyzer.timeBuckets(d.samples) { it.voltageMv.toFloat() }
             SectionTitle(stringResource(R.string.chart_level))
-            LineChart(down(d.samples.map { it.levelPct.toFloat() }), maxY = 100f, caption = duration(d.samples.last().timestamp - d.samples.first().timestamp))
+            LineChart(
+                level.map { it.value },
+                times = level.map { it.timestamp },
+                maxY = 100f,
+                caption = duration(d.samples.last().timestamp - d.samples.first().timestamp),
+            )
             SectionTitle(stringResource(R.string.chart_current_bg))
             LineChart(
-                down(d.samples.map { it.currentMa.toFloat() }),
+                current.map { it.value },
+                times = current.map { it.timestamp },
                 minY = 0f,
-                shade = down(d.samples.map { if (it.screenOn) 1f else 0f }),
+                shade = current.map { it.screenOnFraction },
             )
             SectionTitle(stringResource(R.string.chart_temperature))
-            LineChart(down(d.samples.map { it.temperatureC.toFloat() }))
+            LineChart(temp.map { it.value }, times = temp.map { it.timestamp })
             SectionTitle(stringResource(R.string.chart_voltage))
-            LineChart(down(d.samples.map { it.voltageMv.toFloat() }))
+            LineChart(volt.map { it.value }, times = volt.map { it.timestamp })
         }
 
         SectionTitle(stringResource(R.string.ch_history))

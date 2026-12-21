@@ -221,6 +221,54 @@ object ChargingAnalyzer {
     }
 
     /** Zmniejsza liczbę punktów do wykresu (średnia w kubełkach). */
+    /** Un punto de un gráfico con eje de tiempo: instante medio del tramo, valor medio y fracción de pantalla. */
+    data class TimeBucket(val timestamp: Long, val value: Float, val screenOnFraction: Float)
+
+    /**
+     * Trocea [samples] en [points] tramos de **tiempo** iguales entre la primera y la última muestra y devuelve,
+     * por tramo, su instante medio, el valor medio de [value] y la fracción de tiempo con la pantalla encendida.
+     *
+     * Con eje de tiempo cada tramo ocupa el mismo ancho en horas, así que la banda de pantalla encendida ocupa
+     * lo que ocupa de verdad y coincide con el porcentaje del resumen. Antes el gráfico repartía los puntos a
+     * partes iguales sin mirar el tiempo, y la banda acababa midiendo número de muestras: con más muestras por
+     * estar la pantalla encendida, salía más ancha que el 7 % que decía el resumen.
+     *
+     * Los tramos sin datos (huecos de más de [MAX_GAP_MS]) no se devuelven, y como el gráfico coloca cada punto
+     * por su hora, el hueco se ve como hueco.
+     */
+    fun timeBuckets(
+        samples: List<ChargeSample>,
+        points: Int = 300,
+        value: (ChargeSample) -> Float,
+    ): List<TimeBucket> {
+        if (samples.size < 2) return emptyList()
+        val t0 = samples.first().timestamp
+        val span = samples.last().timestamp - t0
+        if (span <= 0) return emptyList()
+        val n = points.coerceAtMost(samples.size).coerceAtLeast(2)
+        val bucketMs = span.toDouble() / n
+        val sums = DoubleArray(n)
+        val weights = DoubleArray(n)
+        val onWeights = DoubleArray(n)
+        for (i in samples.indices) {
+            val next = samples.getOrNull(i + 1) ?: break
+            val d = next.timestamp - samples[i].timestamp
+            if (d <= 0 || d > MAX_GAP_MS) continue
+            val k = ((samples[i].timestamp - t0) / bucketMs).toInt().coerceIn(0, n - 1)
+            sums[k] += value(samples[i]) * d
+            weights[k] += d
+            if (samples[i].screenOn) onWeights[k] += d
+        }
+        return (0 until n).mapNotNull { k ->
+            if (weights[k] <= 0.0) return@mapNotNull null
+            TimeBucket(
+                timestamp = t0 + (bucketMs * (k + 0.5)).toLong(),
+                value = (sums[k] / weights[k]).toFloat(),
+                screenOnFraction = (onWeights[k] / weights[k]).toFloat(),
+            )
+        }
+    }
+
     fun downsample(values: List<Float>, maxPoints: Int = 300): List<Float> {
         if (values.size <= maxPoints) return values
         val bucket = values.size.toDouble() / maxPoints

@@ -132,6 +132,8 @@ fun LineChart(
     maxY: Float? = null,
     shade: List<Float>? = null,
     caption: String? = null,
+    /** Instante de cada punto: con esto el eje pasa a ser tiempo y cada punto ocupa el ancho que le toca. */
+    times: List<Long>? = null,
 ) {
     val lineColor = MaterialTheme.colorScheme.primary
     val shadeColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.18f)
@@ -151,10 +153,17 @@ fun LineChart(
             }
             Canvas(Modifier.fillMaxWidth().height(140.dp)) {
                 val stepX = size.width / (values.size - 1)
+                // Con tiempos, cada punto va en su sitio por hora: un tramo de 10 s ocupa menos que uno de 60 s.
+                val timed = times != null && times.size == values.size && times.last() > times.first()
+                val t0 = if (timed) times!!.first() else 0L
+                val tSpan = if (timed) (times!!.last() - t0).toFloat() else 1f
+                fun x(i: Int) = if (timed) size.width * (times!![i] - t0) / tSpan else i * stepX
                 fun y(v: Float) = size.height - (v - lo) / (hi - lo) * size.height
                 shade?.forEachIndexed { i, s ->
                     if (s > 0.01f && i > 0) {
-                        drawRect(shadeColor.copy(alpha = shadeColor.alpha * s * 2), Offset((i - 1) * stepX, 0f), Size(stepX, size.height))
+                        val from = x(i - 1)
+                        val w = (x(i) - from).coerceAtLeast(0f)
+                        drawRect(shadeColor.copy(alpha = shadeColor.alpha * s * 2), Offset(from, 0f), Size(w, size.height))
                     }
                 }
                 for (g in 0..4) {
@@ -163,7 +172,7 @@ fun LineChart(
                 }
                 val path = Path()
                 values.forEachIndexed { i, v ->
-                    val p = Offset(i * stepX, y(v.coerceIn(lo, hi)))
+                    val p = Offset(x(i), y(v.coerceIn(lo, hi)))
                     if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
                 }
                 drawPath(path, lineColor, style = Stroke(width = 4f))

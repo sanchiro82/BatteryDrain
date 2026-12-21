@@ -38,6 +38,21 @@ class ChargingAnalyzerTest {
     }
 
     @Test
+    fun timeBucketsMeasureScreenOnByTimeNotBySamples() {
+        // 90 muestras con la pantalla apagada cada 60 s y 10 encendidas cada 10 s: por muestras sería el 10 %,
+        // por tiempo ronda el 2 %. La banda del gráfico tiene que seguir al tiempo, como el porcentaje.
+        val s = ArrayList<ChargeSample>()
+        var t = 0L
+        repeat(90) { s += ChargeSample(t, 50, 2000, 4200, 30.0, false, null, STATUS_CHARGING); t += 60_000 }
+        repeat(10) { s += ChargeSample(t, 51, 2000, 4200, 30.0, true, null, STATUS_CHARGING); t += 10_000 }
+        val buckets = ChargingAnalyzer.timeBuckets(s) { it.currentMa.toFloat() }
+        val onFraction = buckets.sumOf { it.screenOnFraction.toDouble() } / buckets.size
+        assertTrue("por tiempo debe rondar el 2 %, no el 10 %", onFraction in 0.01..0.03)
+        // El eje va por tiempo: los instantes de los tramos son crecientes y cubren la sesión
+        assertTrue(buckets.first().timestamp < buckets.last().timestamp)
+    }
+
+    @Test
     fun summaryOfFullCharge() {
         val s = ChargingAnalyzer.summarize(session())!!
         assertEquals(20, s.startLevel)
