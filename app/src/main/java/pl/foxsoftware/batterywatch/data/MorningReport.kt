@@ -1,97 +1,102 @@
 package pl.foxsoftware.batterywatch.data
 
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-
-/** Consumo de la última noche y cómo se compara con la media de las noches anteriores. */
-data class NightReport(
-    val nightStart: Long,
-    val nightEnd: Long,
+/** Consumo del último ciclo y cómo se compara con la media de los ciclos anteriores. */
+data class CycleReport(
+    val cycleStart: Long,
+    val cycleEnd: Long,
     val pctPerHour: Double,
     val dropPct: Int,
     val hours: Double,
-    /** Media de %/h de las noches anteriores; null si aún no hay suficientes. */
+    /** Media de %/h de los ciclos anteriores; null si aún no hay bastantes. */
     val averagePctPerHour: Double?,
-    val nightsCompared: Int,
+    val cyclesCompared: Int,
 )
 
 /**
- * Informe de la noche: %/h con la pantalla apagada entre las 00:00 y las 07:00, comparado con
- * la media de las últimas 30 noches. Cálculo puro, sin Android, para poder probarlo en la JVM.
+ * Informe del ciclo: al desenchufar, cuánto gastó la batería desde el enchufe anterior y cómo se compara con
+ * la media de los cinco ciclos previos.
+ *
+ * Antes medía la noche (00:00-07:00) y exigía una noche sin cargar, así que a quien carga todas las noches no
+ * le salía nunca. Un ciclo se compara por %/h, así que da igual que dure 6 h o 18 h.
+ *
+ * Cálculo puro, sin Android, para poder probarlo en la JVM.
  */
 object MorningReport {
 
-    const val NIGHT_END_HOUR = 7
-    const val AVERAGE_NIGHTS = 30
+    /** Ciclos previos con los que se compara el último. */
+    const val AVERAGE_CYCLES = 30
+
+    /** Ciclos previos mínimos para enseñar una media. */
+    const val MIN_CYCLES_FOR_AVERAGE = 5
 
     /** Menos de estas horas de datos y el resultado no significa nada. */
     const val MIN_HOURS = 2.0
 
-    /** Noches anteriores mínimas para enseñar una media. */
-    const val MIN_NIGHTS_FOR_AVERAGE = 5
+    /** Un tramo de más de estas horas es un hueco de muestreo, no consumo. */
+    private const val MAX_GAP_HOURS = 3.0
 
-    /** Noche que se mide: la última que ya ha terminado a las 07:00. */
-    fun nightOf(now: Long, zone: ZoneId = ZoneId.systemDefault()): Pair<Long, Long> {
-        val zoned = Instant.ofEpochMilli(now).atZone(zone)
-        var day: LocalDate = zoned.toLocalDate()
-        if (zoned.hour < NIGHT_END_HOUR) day = day.minusDays(1)
-        return window(day, zone)
-    }
+    /** Un ciclo de descarga: del desenchufe al siguiente enchufe. */
+    data class Cycle(val start: Long, val end: Long, val pctPerHour: Double, val dropPct: Int, val hours: Double)
 
-    private fun window(day: LocalDate, zone: ZoneId): Pair<Long, Long> = Pair(
-        day.atStartOfDay(zone).toInstant().toEpochMilli(),
-        day.atTime(NIGHT_END_HOUR, 0).atZone(zone).toInstant().toEpochMilli(),
-    )
-
-    /** %/h y horas contadas en una ventana; solo tramos sin cargar y sin huecos grandes. */
-    fun rate(samples: List<Sample>, from: Long, to: Long): Pair<Double, Double>? {
+    /**
+     * Ciclos cerrados que hay en [samples], del más antiguo al más reciente. Un ciclo empieza en la primera
+     * muestra sin cargador después de una con cargador y termina en la siguiente con cargador. Los tramos con
+     * menos de [MIN_HOURS] de datos no cuentan: no dan un número que signifique nada.
+     */
+    fun cycles(samples: List<Sample>): List<Cycle> {
+        val out = ArrayList<Cycle>()
+        var start: Long? = null
         var drop = 0
         var hours = 0.0
-        for ((a, b) in samples.zipWithNext()) {
-            if (b.timestamp <= from || a.timestamp >= to) continue
-            if (a.charging || b.charging) continue
-            val h = (b.timestamp - a.timestamp) / 3_600_000.0
-            if (h <= 0 || h > 3) continue
-            val d = a.levelPct - b.levelPct
-            if (d < 0) continue
-            drop += d
-            hours += h
+        var lastLevel: Int? = null
+        var lastTs: Long? = null
+        for (s in samples) {
+            if (s.charging) {
+                val from = start
+                if (from != null && hours >= MIN_HOURS) {
+                    out += Cycle(from, s.timestamp, drop / hours, drop, hours)
+                }
+                start = null; drop = 0; hours = 0.0; lastLevel = null; lastTs = null
+                continue
+            }
+            val from = start
+            if (from == null) {
+                start = s.timestamp
+            } else {
+                val prevLevel = lastLevel
+                val prevTs = lastTs
+                if (prevLevel != null && prevTs != null) {
+                    val h = (s.timestamp - prevTs) / 3_600_000.0
+                    if (h > 0 && h <= MAX_GAP_HOURS && prevLevel >= s.levelPct) {
+                        drop += prevLevel - s.levelPct
+                        hours += h
+                    }
+                }
+            }
+            lastLevel = s.levelPct
+            lastTs = s.timestamp
         }
-        if (hours < MIN_HOURS) return null
-        return Pair(drop / hours, hours)
+        return out
     }
 
-    /** Media de %/h de las [days] noches anteriores a [now]. */
-    fun average(samples: List<Sample>, now: Long, zone: ZoneId = ZoneId.systemDefault(), days: Int = AVERAGE_NIGHTS): Pair<Double?, Int> {
-        val lastNight = Instant.ofEpochMilli(nightOf(now, zone).first).atZone(zone).toLocalDate()
-        val rates = (1..days).mapNotNull { i ->
-            val (from, to) = window(lastNight.minusDays(i.toLong()), zone)
-            rate(samples, from, to)?.first
+    /** Media de %/h de los [count] ciclos anteriores al último; null si no hay bastantes. */
+    fun average(cycles: List<Cycle>, count: Int = AVERAGE_CYCLES): Pair<Double?, Int> {
+        val previous = cycles.dropLast(1).takeLast(count)
+        return if (previous.size >= MIN_CYCLES_FOR_AVERAGE) {
+            Pair(previous.map { it.pctPerHour }.average(), previous.size)
+        } else {
+            Pair(null, previous.size)
         }
-        return if (rates.size >= MIN_NIGHTS_FOR_AVERAGE) Pair(rates.average(), rates.size) else Pair(null, rates.size)
     }
 
-    /** null cuando la noche pasada no tiene datos suficientes. */
-    fun report(samples: List<Sample>, now: Long, zone: ZoneId = ZoneId.systemDefault()): NightReport? {
-        val (from, to) = nightOf(now, zone)
-        val measured = rate(samples, from, to) ?: return null
-        val (avg, nights) = average(samples, now, zone)
-        var drop = 0
-        for ((a, b) in samples.zipWithNext()) {
-            if (b.timestamp <= from || a.timestamp >= to) continue
-            if (a.charging || b.charging) continue
-            if (b.timestamp - a.timestamp > 3 * 3_600_000L) continue
-            if (a.levelPct > b.levelPct) drop += a.levelPct - b.levelPct
-        }
-        return NightReport(
-            nightStart = from,
-            nightEnd = to,
-            pctPerHour = measured.first,
-            dropPct = drop,
-            hours = measured.second,
-            averagePctPerHour = avg,
-            nightsCompared = nights,
-        )
+    /** El informe del último ciclo cerrado, o null si no hay ninguno con datos suficientes. */
+    fun report(samples: List<Sample>): CycleReport? {
+        val all = cycles(samples)
+        val last = all.lastOrNull() ?: return null
+        val (avg, compared) = average(all)
+        return CycleReport(last.start, last.end, last.pctPerHour, last.dropPct, last.hours, avg, compared)
     }
+
+    /** Ciclos cerrados con datos suficientes, para la línea de progreso de los ajustes. */
+    fun cycleCount(samples: List<Sample>): Int = cycles(samples).size
 }

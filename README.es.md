@@ -26,7 +26,9 @@ se puede elegir por aplicación: Ajustes → Aplicaciones → BatteryDrain → I
   móvil en texto plano. El nombre del fichero lleva el rango elegido (`batterydrain-history-7d-2026-12-21.csv`),
   y el separador y los decimales siguen el idioma de la interfaz: ";" y coma en español, para que Excel en
   español lo abra bien, "," y punto en inglés.
-- **Informe de la mañana**: sobre las 8:00 compara el consumo de la noche con la media de las 30 noches anteriores.
+- **Informe del ciclo**: al desenchufar mide lo que gastó la batería desde el enchufe anterior y lo compara con
+  tu media de los últimos cinco ciclos. Si desenchufas de noche espera a las 08:00; con el interruptor de
+  Historial apagado no avisa y el muestreo sigue igual.
 - **Temas de color**: colores del sistema (Material You), verde, ámbar o violeta, cada uno en claro y oscuro.
 - **Traducción completa al español**, incluidas las conclusiones del diagnóstico y las cabeceras del CSV.
 - El tiempo de pantalla se reparte ahora de forma proporcional en cada intervalo, en vez de exigir que el

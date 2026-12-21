@@ -7,6 +7,26 @@ Baterii) by Piotr Foks, used under the MIT licence; the original project's histo
 The fork restarted the version numbers at 1.0.0, so 1.1 here follows 1.0.0 and not upstream 1.4.2.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3] - 2026-12-21
+
+### Changed
+
+- **The morning report is now a cycle report.** It fires when the charger is unplugged instead of at 08:00, and
+  it measures the cycle that just ended: from the previous unplug to the plug that closed it. It shows the rate
+  in %/h, the points dropped and the hours counted, and compares them with the average of the previous five
+  cycles (up to thirty are kept for that average). The old version measured only 00:00-07:00 and threw away any
+  night with the charger in it, so whoever charges every night had the switch on and never saw a single
+  report. A cycle compares by %/h, so a 6-hour day and an 18-hour day are comparable.
+- Unplugging between 23:00 and 07:00 holds the notification until 08:00 instead of ringing at night; at any
+  other hour it appears at once. One notification per cycle at most.
+- Fewer than two hours of usable data in the cycle and nothing is sent. The same rules as before decide what
+  counts: no stretch with the charger, no gap over three hours between samples, no rising level.
+- The switch in History works exactly as before and keeps its state: off means no notifications and the
+  sampling carries on untouched; on means it reports again from the next unplug. Under the description there
+  is now a line with the count while the five cycles are not there yet ("3 of 5 cycles counted").
+- Nothing is migrated: cycles are worked out from the samples already stored, so the days already in the
+  history count towards the five. Past nights are not re-sent as notifications.
+
 ## [1.2] - 2026-12-21
 
 ### Added
@@ -216,6 +236,7 @@ First public release.
 - **History**: screen-on vs screen-off drain, sampled every 15 minutes.
 - **Actions**: brightness, timeout, background scanning, restricting apps. Every change can be undone.
 
+[1.3]: https://github.com/sanchiro82/BatteryDrain/compare/batterydrain-1.2...batterydrain-1.3
 [1.2]: https://github.com/sanchiro82/BatteryDrain/compare/batterydrain-1.1...batterydrain-1.2
 [1.1]: https://github.com/sanchiro82/BatteryDrain/compare/batterydrain-1.0.0...batterydrain-1.1
 [1.0.0]: https://github.com/sanchiro82/BatteryDrain/releases/tag/batterydrain-1.0.0

@@ -214,6 +214,10 @@ class HistoryWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                 dozing = dozing(applicationContext),
             ),
         )
+        // Al desenchufar se cierra un ciclo: es el momento del informe del ciclo.
+        if (prev?.charging == true && !live.charging) {
+            MorningReportScheduler.afterUnplug(applicationContext, live.timestamp)
+        }
         // Wyzwalacz monitora ładowania uzbrajamy tylko przy odłączonej ładowarce, inaczej odpalałby co 15 min
         if (!live.charging && live.plugged == null) {
             ChargingPrefs(applicationContext).suppressedUntilUnplug = false

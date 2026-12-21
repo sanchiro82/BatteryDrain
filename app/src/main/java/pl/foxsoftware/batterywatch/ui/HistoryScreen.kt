@@ -38,6 +38,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import pl.foxsoftware.batterywatch.R
 import pl.foxsoftware.batterywatch.data.BatteryOptimization
 import pl.foxsoftware.batterywatch.data.CsvExport
+import pl.foxsoftware.batterywatch.data.MorningReport
 import pl.foxsoftware.batterywatch.data.MorningReportPrefs
 import pl.foxsoftware.batterywatch.data.MorningReportScheduler
 import pl.foxsoftware.batterywatch.domain.DaySummary
@@ -107,13 +108,24 @@ fun HistoryScreen(vm: MainViewModel) {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    // Mientras falten ciclos no hay media ni aviso: se dice cuántos van.
+                    val cycles = remember(history) { history?.samples?.let { MorningReport.cycleCount(it) } ?: 0 }
+                    if (morning && cycles < MorningReport.MIN_CYCLES_FOR_AVERAGE) {
+                        Text(
+                            stringResource(
+                                R.string.morning_cycles_count, cycles, MorningReport.MIN_CYCLES_FOR_AVERAGE,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
                 Switch(
                     checked = morning,
                     onCheckedChange = {
                         morning = it
                         morningPrefs.enabled = it
-                        if (it) MorningReportScheduler.schedule(ctx) else MorningReportScheduler.cancel(ctx)
+                        if (!it) MorningReportScheduler.cancel(ctx)
                     },
                 )
             }

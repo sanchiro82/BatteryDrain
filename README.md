@@ -25,7 +25,9 @@ later you can also pick it per app: Settings → Apps → BatteryDrain → Langu
   (TXT)**, which saves the phone's own battery report as plain text. The file name carries the range you picked
   (`batterydrain-history-7d-2026-12-21.csv`), and the separator and decimals follow the interface language:
   ";" and comma in Spanish, so Excel in Spanish opens it correctly, "," and point in English.
-- **Morning report**: around 8:00 it compares last night's drain with your average over the previous 30 nights.
+- **Cycle report**: when you unplug, it measures what the battery drained since the previous unplug and
+  compares it with your average over the last five cycles. Unplug at night and it waits until 08:00; with the
+  switch off in History it stays quiet and the sampling carries on.
 - **Colour themes**: system colours (Material You), green, amber or violet, each in light and dark.
 - **Spanish translation**, complete, including the diagnosis findings and the CSV headers.
 - Screen-on time is now split proportionally across each sample interval instead of requiring a whole

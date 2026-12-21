@@ -42,7 +42,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import pl.foxsoftware.batterywatch.charging.ChargingMonitorService
 import pl.foxsoftware.batterywatch.charging.ChargingTrigger
 import pl.foxsoftware.batterywatch.data.HistoryWorker
-import pl.foxsoftware.batterywatch.data.MorningReportScheduler
 import pl.foxsoftware.batterywatch.data.AppTheme
 import pl.foxsoftware.batterywatch.data.ThemeMode
 import pl.foxsoftware.batterywatch.data.ThemePrefs
@@ -68,7 +67,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         HistoryWorker.schedule(this)
-        MorningReportScheduler.schedule(this)
         ChargingMonitorService.createChannels(this)
         // Gdy telefon już się ładuje, wyzwalacz odpali od razu (aplikacja jest na pierwszym planie, więc start usługi jest dozwolony)
         ChargingTrigger.arm(this)

@@ -1,90 +1,83 @@
 package pl.foxsoftware.batterywatch
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import pl.foxsoftware.batterywatch.data.MorningReport
 import pl.foxsoftware.batterywatch.data.Sample
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** Informe de la noche: %/h entre las 00:00 y las 07:00 comparado con la media de las noches anteriores. */
+/** Informe del ciclo: %/h desde el desenchufe hasta el siguiente enchufe, comparado con los cinco previos. */
 class MorningReportTest {
 
     private val zone = ZoneId.of("Europe/Madrid")
+    private val hour = 3_600_000L
+    private val base = LocalDate.of(2026, 12, 1).atStartOfDay(zone).toInstant().toEpochMilli()
 
     private fun sample(ts: Long, level: Int, charging: Boolean = false) =
         Sample(ts, level, -300, 30.0, charging, 0.0)
 
-    /** Una noche con una muestra cada 30 min y un consumo constante de [perHour] puntos por hora. */
-    private fun night(day: LocalDate, startLevel: Int, perHour: Double): List<Sample> {
-        val from = day.atStartOfDay(zone).toInstant().toEpochMilli()
-        return (0..14).map { i ->
-            sample(from + i * 30 * 60_000L, (startLevel - perHour * i * 0.5).toInt())
+    /** Un ciclo de descarga de [hours] horas, una muestra cada 30 min, y el cargador puesto al final. */
+    private fun cycle(start: Long, hours: Int, perHour: Double, startLevel: Int = 100): List<Sample> {
+        val out = (0..hours * 2).map { i ->
+            sample(start + i * 30 * 60_000L, (startLevel - perHour * i * 0.5).toInt())
         }
-    }
-
-    private fun at(day: LocalDate, hour: Int) = day.atTime(hour, 0).atZone(zone).toInstant().toEpochMilli()
-
-    @Test
-    fun measuresLastNightAndComparesWithAverage() {
-        val today = LocalDate.of(2026, 12, 15)
-        val samples = (1..10).flatMap { night(today.minusDays(it.toLong()), 100, 1.0) } +
-            night(today, 100, 2.0)
-        val report = MorningReport.report(samples, at(today, 9), zone)
-        assertNotNull(report)
-        report!!
-        assertEquals(2.0, report.pctPerHour, 0.1)
-        assertEquals(10, report.nightsCompared)
-        assertEquals(1.0, report.averagePctPerHour!!, 0.1)
-        assertTrue(report.dropPct >= 13)
+        return out + sample(start + hours * hour, (startLevel - perHour * hours).toInt(), charging = true)
     }
 
     @Test
-    fun withoutEnoughPreviousNightsThereIsNoAverage() {
-        val today = LocalDate.of(2026, 12, 15)
-        val samples = (1..3).flatMap { night(today.minusDays(it.toLong()), 100, 1.0) } + night(today, 100, 1.5)
-        val report = MorningReport.report(samples, at(today, 9), zone)!!
+    fun measuresTheLastCycleAndComparesWithThePreviousOnes() {
+        var t = base
+        val samples = ArrayList<Sample>()
+        // Seis ciclos de 8 h: los cinco primeros a 1,0 %/h y el último a 2,0 %/h
+        for (i in 0 until 6) {
+            samples += cycle(t, 8, if (i < 5) 1.0 else 2.0)
+            t += 9 * hour
+        }
+        val report = MorningReport.report(samples)!!
+        assertEquals(2.0, report.pctPerHour, 0.05)
+        assertEquals(16, report.dropPct)
+        assertEquals(5, report.cyclesCompared)
+        assertEquals(1.0, report.averagePctPerHour!!, 0.05)
+    }
+
+    @Test
+    fun withoutFivePreviousCyclesThereIsNoAverage() {
+        var t = base
+        val samples = ArrayList<Sample>()
+        for (i in 0 until 3) { samples += cycle(t, 6, 1.0); t += 7 * hour }
+        val report = MorningReport.report(samples)!!
         assertNull(report.averagePctPerHour)
-        assertEquals(3, report.nightsCompared)
+        assertEquals(2, report.cyclesCompared)
     }
 
     @Test
-    fun chargingTimeIsIgnored() {
-        val today = LocalDate.of(2026, 12, 15)
-        val from = today.atStartOfDay(zone).toInstant().toEpochMilli()
+    fun aShortCycleIsNotCounted() {
+        val samples = ArrayList<Sample>()
+        samples += cycle(base, 1, 1.0)
+        samples += cycle(base + 2 * hour, 8, 1.0)
+        assertEquals(1, MorningReport.cycleCount(samples))
+    }
+
+    @Test
+    fun withoutAClosedCycleThereIsNoReport() {
+        assertNull(MorningReport.report(emptyList()))
+        // Sigue descargando y nadie ha enchufado: no hay ciclo cerrado
+        assertNull(MorningReport.report((0..16).map { sample(base + it * 30 * 60_000L, 100 - it) }))
+    }
+
+    @Test
+    fun aGapInsideTheCycleIsNotCountedAsDrain() {
+        // 1 h + 1 h de datos, un hueco de 5 h y 1 h más: el hueco no suma ni puntos ni horas
         val samples = listOf(
-            sample(from, 80, charging = true),
-            sample(from + 30 * 60_000L, 85, charging = true),
-            sample(from + 60 * 60_000L, 90),
-            sample(from + 90 * 60_000L, 89),
-            sample(from + 120 * 60_000L, 88),
+            sample(base, 100), sample(base + hour, 98), sample(base + 2 * hour, 96),
+            sample(base + 7 * hour, 90), sample(base + 8 * hour, 88),
+            sample(base + 8 * hour, 88, charging = true),
         )
-        // Solo 1 h sin cargar: por debajo del mínimo, no hay informe
-        assertNull(MorningReport.report(samples, at(today, 9), zone))
-    }
-
-    @Test
-    fun beforeSevenInTheMorningItMeasuresTheNightThatJustEnded() {
-        val today = LocalDate.of(2026, 12, 15)
-        val samples = night(today.minusDays(1), 100, 1.0) + night(today, 100, 1.0)
-        val report = MorningReport.report(samples, at(today, 6), zone)!!
-        assertEquals(today.minusDays(1).atStartOfDay(zone).toInstant().toEpochMilli(), report.nightStart)
-        assertEquals(1.0, report.pctPerHour, 0.1)
-    }
-
-    @Test
-    fun aLongGapBreaksTheMeasurement() {
-        val today = LocalDate.of(2026, 12, 15)
-        val from = today.atStartOfDay(zone).toInstant().toEpochMilli()
-        val samples = listOf(
-            sample(from, 100),
-            sample(from + 4 * 3_600_000L, 90),
-            sample(from + 5 * 3_600_000L, 89),
-        )
-        // El hueco de 4 h se descarta y solo queda 1 h contada
-        assertNull(MorningReport.report(samples, at(today, 9), zone))
+        val c = MorningReport.cycles(samples).single()
+        assertEquals(3.0, c.hours, 1e-6)
+        assertEquals(6, c.dropPct)
+        assertEquals(2.0, c.pctPerHour, 1e-6)
     }
 }
