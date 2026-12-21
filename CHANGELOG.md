@@ -27,6 +27,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Nothing is migrated: cycles are worked out from the samples already stored, so the days already in the
   history count towards the five. Past nights are not re-sent as notifications.
 
+### Fixed
+
+- History: the cycle counter under the report card counted only the cycles inside the range selected above,
+  so with 24 h chosen it said "1 of 5 cycles counted" when there were three. It now always looks at the same
+  32 days the notification does, whatever range is selected.
+- Texts: the app called itself BatteryWatch in five permission and Shizuku messages (English) and Batería in
+  four (Spanish). It is BatteryDrain everywhere except the credit to the original author in About, which stays
+  as it is on purpose.
+- Texts: the Language section read "Per-app language, Android 13 and later", which repeated Android 13 and was
+  unclear; it now says what the setting does and what happens on Android 12. The Shizuku paragraph was three
+  ideas in one sentence and never said which app's screen it opens; it now says what Shizuku is for, what
+  happens without it and how to start it. The section title says "restrict apps from here".
+- Texts: two permission messages used German quotation marks; they now use the ones of each language. One
+  confirmation spoke in the first person ("I'll open the app's settings"), which no other text does.
+- Charging: the "Health (system)" row is hidden when Android does not report it, instead of showing "unknown".
+- Charging: deleting a session asks for confirmation before removing it and its samples.
+
 ## [1.2] - 2026-12-21
 
 ### Added

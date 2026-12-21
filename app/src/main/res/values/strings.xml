@@ -27,13 +27,13 @@
     <string name="tab_history">History</string>
     <string name="tab_actions">Actions</string>
     <string name="perm_missing_title">Missing permissions</string>
-    <string name="perm_missing_text">Run setup_permissions.sh on a computer with the phone connected. On OnePlus, first enable „Disable permission monitoring” in Developer options.</string>
+    <string name="perm_missing_text">Run setup_permissions.sh on a computer with the phone connected. On OnePlus, first enable "Disable permission monitoring" in Developer options.</string>
     <string name="perm_copy_adb">Copy adb commands</string>
     <string name="perm_grant_shizuku">Grant via Shizuku</string>
     <string name="perm_allow_shizuku">Allow Shizuku access to grant without a computer</string>
-    <string name="perm_no_computer">No computer? Start Shizuku (Google Play) via Wireless debugging and allow BatteryWatch access: the app then grants these permissions itself.</string>
+    <string name="perm_no_computer">No computer? Start Shizuku (Google Play) via Wireless debugging and allow BatteryDrain access: the app then grants these permissions itself.</string>
     <string name="perm_shizuku_done">Permissions granted. They stay after Shizuku is stopped.</string>
-    <string name="perm_shizuku_failed">The phone rejected: %1$s. On OnePlus / OPPO / realme enable „Disable permission monitoring” in Developer options and try again. Until then Diagnosis reads data through Shizuku.</string>
+    <string name="perm_shizuku_failed">The phone rejected: %1$s. On OnePlus / OPPO / realme enable "Disable permission monitoring" in Developer options and try again. Until then Diagnosis reads data through Shizuku.</string>
     <string name="plug_ac">charger</string>
     <string name="plug_usb">USB</string>
     <string name="plug_wireless">wireless</string>
@@ -190,7 +190,7 @@
     <string name="msg_plug_in">Plug in the charger – the monitor only works while charging.</string>
     <string name="msg_monitor_blocked">The system didn\'t allow starting the monitor.</string>
     <string name="msg_monitor_stopped">Monitor stopped until the charger is unplugged.</string>
-    <string name="err_permission_denied">The system denied access (missing %1$s). Run setup_permissions.sh on your computer, or start Shizuku and allow BatteryWatch access.</string>
+    <string name="err_permission_denied">The system denied access (missing %1$s). Run setup_permissions.sh on your computer, or start Shizuku and allow BatteryDrain access.</string>
     <string name="err_analysis">Analysis failed: %1$s</string>
     <string name="channel_monitor">Charging monitor</string>
     <string name="channel_alerts">Charging alerts</string>
@@ -206,7 +206,7 @@
     <string name="confirm_setting">Change setting %1$s to %2$d. You can undo it in the Actions tab.</string>
     <string name="confirm_shell">Command: %1$s\n(without Shizuku the settings will open)</string>
     <string name="confirm_open_settings">I\'ll open the relevant settings screen.</string>
-    <string name="confirm_restrict">%1$s won\'t be able to run in the background (push notifications may be delayed). With Shizuku you can undo it in the Actions tab; without Shizuku I\'ll open the app\'s settings.</string>
+    <string name="confirm_restrict">%1$s won\'t be able to run in the background (push notifications may be delayed). With Shizuku you can undo it in the Actions tab; without Shizuku the app\'s settings open so you can do it yourself.</string>
     <string name="confirm_run">Run</string>
     <string name="live_reading">Reading…</string>
     <string name="live_battery">Battery</string>
@@ -226,8 +226,8 @@
     <string name="live_top_processes_window">Top processes (last %1$d s)</string>
     <string name="live_no_cpu">No data. The DUMP permission is required.</string>
     <string name="live_cpu_unrecognized">The system returned output from dumpsys cpuinfo that the app doesn\'t recognise. If you report this on GitHub, please include the lines below:</string>
-    <string name="live_cpu_empty">No CPU usage data on this device. If you have Shizuku, start it and grant BatteryWatch access.</string>
-    <string name="live_cpu_unavailable">Android doesn\'t let regular apps read live per-process CPU usage (dumpsys cpuinfo). Start Shizuku and grant BatteryWatch access to see it here. Meanwhile: apps by battery use since the last charge.</string>
+    <string name="live_cpu_empty">No CPU usage data on this device. If you have Shizuku, start it and grant BatteryDrain access.</string>
+    <string name="live_cpu_unavailable">Android doesn\'t let regular apps read live per-process CPU usage (dumpsys cpuinfo). Start Shizuku and grant BatteryDrain access to see it here. Meanwhile: apps by battery use since the last charge.</string>
     <string name="live_battery_since_charge">Battery use since the last charge (%1$s on battery, system estimate)</string>
     <string name="live_app_battery_sub">screen off %1$.0f mAh</string>
     <string name="live_app_cpu">CPU %1$s</string>
@@ -295,7 +295,7 @@
     <string name="theme_mode_light">Light</string>
     <string name="theme_mode_dark">Dark</string>
     <string name="lang_title">Language</string>
-    <string name="lang_desc">Per-app language, Android 13 and later. On Android 12 the app follows the system language.</string>
+    <string name="lang_desc">Android 13 and later lets each app use its own language: pick it here and Android remembers it. On Android 12 the app follows the phone\'s language.</string>
     <string name="lang_system">System</string>
     <string name="lang_en">English</string>
     <string name="lang_es">Español</string>
@@ -353,6 +353,9 @@
     <string name="ch_start_estimated">estimated start</string>
     <string name="ch_show_latest">Show latest</string>
     <string name="ch_delete_session">Delete this session</string>
+    <string name="ch_delete_confirm_title">Delete this session?</string>
+    <string name="ch_delete_confirm_text">The samples of this session are deleted too. It can\'t be undone.</string>
+    <string name="ch_delete_confirm_ok">Delete</string>
     <string name="ch_monitor_active">Monitoring active</string>
     <string name="ch_monitor_active_since">Monitoring active since %1$s</string>
     <string name="ch_plugged_monitor_off">Plugged in (%1$s) – monitor off</string>
@@ -456,10 +459,10 @@
     <string name="act_wifi_scan">Wi-Fi scanning (always)</string>
     <string name="act_gestures_btn">Gestures</string>
     <string name="act_display_btn">Display / AOD</string>
-    <string name="act_shizuku_title">Shizuku (restricting apps in the background)</string>
+    <string name="act_shizuku_title">Shizuku (restrict apps from here)</string>
     <string name="shizuku_granted">Running with permission. App actions run directly.</string>
     <string name="shizuku_no_perm">Running, but this app has no permission.</string>
-    <string name="shizuku_off">Not running. Without Shizuku the buttons open the app\'s battery screen, where you choose Restricted or Force stop. You can start Shizuku (Google Play) via Wireless debugging.</string>
+    <string name="shizuku_off">Shizuku is not running. With it, the buttons here restrict and stop other apps directly. Without it, each button opens that app\'s battery screen so you choose Restricted or Force stop yourself. To use it: install Shizuku from Google Play and start it with wireless debugging.</string>
     <string name="shizuku_grant">Grant permission</string>
     <string name="act_apps">Apps (by battery usage)</string>
     <string name="act_app_sub">screen off %1$.0f mAh · background %2$s · alarms %3$d</string>
@@ -473,7 +476,7 @@
     </plurals>
     <string name="overlay_title">Floating overlay</string>
     <string name="overlay_desc">Live values over other apps. Hold the bubble to close it.</string>
-    <string name="overlay_perm_needed">Allow BatteryWatch to display over other apps, then come back.</string>
+    <string name="overlay_perm_needed">Allow BatteryDrain to display over other apps, then come back.</string>
     <string name="overlay_hide">Hide</string>
     <string name="overlay_close_desc">Close the overlay</string>
     <string name="channel_overlay">Floating overlay</string>

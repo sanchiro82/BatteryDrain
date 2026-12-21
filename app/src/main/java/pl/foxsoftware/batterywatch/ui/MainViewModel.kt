@@ -26,6 +26,7 @@ import pl.foxsoftware.batterywatch.data.CpuInfoParser
 import pl.foxsoftware.batterywatch.data.DeviceReader
 import pl.foxsoftware.batterywatch.data.DayApps
 import pl.foxsoftware.batterywatch.data.HistoryDb
+import pl.foxsoftware.batterywatch.data.MorningReport
 import pl.foxsoftware.batterywatch.data.HistoryStats
 import pl.foxsoftware.batterywatch.domain.DaySummary
 import pl.foxsoftware.batterywatch.domain.HistoryAnalyzer
@@ -101,6 +102,8 @@ data class HistoryState(
     val usageGranted: Boolean = true,
     val from: Long,
     val to: Long,
+    /** Ciclos de descarga cerrados en los últimos 32 días, para la tarjeta del informe. */
+    val cycleCount: Int = 0,
 )
 
 /**
@@ -279,6 +282,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val to = System.currentTimeMillis()
         val from = if (hours == null) 0L else to - hours * 3_600_000L
         val samples = withContext(Dispatchers.IO) { historyDb.since(from) }
+        // El contador del informe no depende del rango elegido: mira siempre lo mismo que el aviso.
+        val cycleCount = withContext(Dispatchers.Default) {
+            MorningReport.cycleCount(
+                historyDb.since(to - (MorningReport.AVERAGE_CYCLES + 2) * 86_400_000L),
+            )
+        }
         val days = withContext(Dispatchers.Default) { HistoryAnalyzer.daily(samples) }
         val apps = withContext(Dispatchers.IO) { historyDb.dayApps(days.map { it.date.toString() }) }
         val usage = withContext(Dispatchers.IO) { reader.permissions().usageStats }
@@ -294,6 +303,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // Oś czasu od pierwszej próbki, gdy danych jest mniej niż wybrany zakres (np. świeża instalacja)
                 from = maxOf(from, samples.firstOrNull()?.timestamp ?: from),
                 to = to,
+                cycleCount = cycleCount,
             )
         }
     }

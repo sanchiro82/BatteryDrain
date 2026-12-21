@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -27,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,6 +53,7 @@ import java.util.Locale
 
 @Composable
 fun ChargingScreen(vm: MainViewModel) {
+    var pendingDelete by remember { mutableStateOf<Long?>(null) }
     val state by vm.charging.collectAsState()
     val active by vm.chargingActive.collectAsState()
     val settings by vm.chargingSettings.collectAsState()
@@ -158,6 +161,23 @@ fun ChargingScreen(vm: MainViewModel) {
                 )
             }
             d.notes.forEach { NoteCard(it) }
+
+            pendingDelete?.let { id ->
+                AlertDialog(
+                    onDismissRequest = { pendingDelete = null },
+                    title = { Text(stringResource(R.string.ch_delete_confirm_title)) },
+                    text = { Text(stringResource(R.string.ch_delete_confirm_text)) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            vm.deleteChargingSession(id)
+                            pendingDelete = null
+                        }) { Text(stringResource(R.string.ch_delete_confirm_ok)) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.cancel)) }
+                    },
+                )
+            }
         }
 
         if (d.samples.size >= 2) {
@@ -203,7 +223,7 @@ fun ChargingScreen(vm: MainViewModel) {
         if (!d.session.active) {
             Row(Modifier.padding(top = 8.dp)) {
                 TextButton(onClick = { vm.selectChargingSession(null) }) { Text(stringResource(R.string.ch_show_latest)) }
-                TextButton(onClick = { vm.deleteChargingSession(d.session.id) }) { Text(stringResource(R.string.ch_delete_session)) }
+                TextButton(onClick = { pendingDelete = d.session.id }) { Text(stringResource(R.string.ch_delete_session)) }
             }
         }
     }
@@ -309,7 +329,10 @@ private fun BatteryInfoCard(c: ChargerInfo, avgCapacity: Int?, capacitySessions:
             c.maxChargerW?.let {
                 KeyValueRow(stringResource(R.string.ch_charger_declared), "%.1f W".format(it), stringResource(R.string.ch_charger_declared_sub))
             }
-            KeyValueRow(stringResource(R.string.ch_health), stringResource(c.health), c.technology)
+            // El sistema no siempre da el estado de salud: si no lo da, la fila sobra en vez de poner "desconocido".
+            if (c.health != R.string.health_unknown) {
+                KeyValueRow(stringResource(R.string.ch_health), stringResource(c.health), c.technology)
+            }
             c.stateOfHealthPct?.let { KeyValueRow("State of Health", "$it%") }
             c.cycleCount?.let { KeyValueRow(stringResource(R.string.ch_cycles), "$it") }
             avgCapacity?.let {

@@ -109,7 +109,7 @@ fun HistoryScreen(vm: MainViewModel) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     // Mientras falten ciclos no hay media ni aviso: se dice cuántos van.
-                    val cycles = remember(history) { history?.samples?.let { MorningReport.cycleCount(it) } ?: 0 }
+                    val cycles = history?.cycleCount ?: 0
                     if (morning && cycles < MorningReport.MIN_CYCLES_FOR_AVERAGE) {
                         Text(
                             stringResource(

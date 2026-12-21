@@ -14,7 +14,7 @@ android {
         applicationId = "io.github.sanchiro82.battery"
         minSdk = 31
         targetSdk = 36
-        versionCode = 8
+        versionCode = 9
         versionName = "1.3"
     }
 

@@ -31,7 +31,7 @@
     <string name="perm_copy_adb">Copiar comandos adb</string>
     <string name="perm_grant_shizuku">Conceder con Shizuku</string>
     <string name="perm_allow_shizuku">Permitir que Shizuku conceda los permisos sin ordenador</string>
-    <string name="perm_no_computer">¿Sin ordenador? Inicia Shizuku (Google Play) con la depuración inalámbrica y dale acceso a Batería: la app se concede los permisos sola.</string>
+    <string name="perm_no_computer">¿Sin ordenador? Inicia Shizuku (Google Play) con la depuración inalámbrica y dale acceso a BatteryDrain: la app se concede los permisos sola.</string>
     <string name="perm_shizuku_done">Permisos concedidos. Se mantienen aunque cierres Shizuku.</string>
     <string name="perm_shizuku_failed">El teléfono lo rechazó: %1$s. En OnePlus / OPPO / realme activa «Desactivar supervisión de permisos» en Opciones de desarrollador y vuelve a intentarlo. Mientras tanto, Diagnóstico lee los datos a través de Shizuku.</string>
     <string name="plug_ac">cargador</string>
@@ -190,7 +190,7 @@
     <string name="msg_plug_in">Conecta el cargador: el monitor solo funciona mientras carga.</string>
     <string name="msg_monitor_blocked">El sistema no permitió iniciar el monitor.</string>
     <string name="msg_monitor_stopped">Monitor detenido hasta que desconectes el cargador.</string>
-    <string name="err_permission_denied">El sistema negó el acceso (falta %1$s). Ejecuta setup_permissions.sh en el ordenador, o inicia Shizuku y dale acceso a Batería.</string>
+    <string name="err_permission_denied">El sistema negó el acceso (falta %1$s). Ejecuta setup_permissions.sh en el ordenador, o inicia Shizuku y dale acceso a BatteryDrain.</string>
     <string name="err_analysis">El análisis falló: %1$s</string>
     <string name="channel_monitor">Monitor de carga</string>
     <string name="channel_alerts">Avisos de carga</string>
@@ -206,7 +206,7 @@
     <string name="confirm_setting">Cambiar el ajuste %1$s a %2$d. Puedes deshacerlo en la pestaña Acciones.</string>
     <string name="confirm_shell">Comando: %1$s\n(sin Shizuku se abrirán los ajustes)</string>
     <string name="confirm_open_settings">Abriré la pantalla de ajustes correspondiente.</string>
-    <string name="confirm_restrict">%1$s no podrá ejecutarse en segundo plano (las notificaciones push pueden retrasarse). Con Shizuku puedes deshacerlo en la pestaña Acciones; sin Shizuku abriré los ajustes de la app.</string>
+    <string name="confirm_restrict">%1$s no podrá ejecutarse en segundo plano (las notificaciones push pueden retrasarse). Con Shizuku puedes deshacerlo en la pestaña Acciones; sin Shizuku se abren los ajustes de la app para que lo hagas tú.</string>
     <string name="confirm_run">Ejecutar</string>
     <string name="live_reading">Leyendo…</string>
     <string name="live_battery">Batería</string>
@@ -226,8 +226,8 @@
     <string name="live_top_processes_window">Procesos que más consumen (últimos %1$d s)</string>
     <string name="live_no_cpu">Sin datos. Hace falta el permiso DUMP.</string>
     <string name="live_cpu_unrecognized">El sistema devolvió una salida de dumpsys cpuinfo que la app no reconoce. Si lo vas a reportar en GitHub, incluye las líneas de abajo:</string>
-    <string name="live_cpu_empty">No hay datos de uso de CPU en este dispositivo. Si tienes Shizuku, inícialo y dale acceso a Batería.</string>
-    <string name="live_cpu_unavailable">Android no deja que las apps normales lean el uso de CPU por proceso en tiempo real (dumpsys cpuinfo). Inicia Shizuku y dale acceso a Batería para verlo aquí. Mientras tanto: apps por consumo de batería desde la última carga.</string>
+    <string name="live_cpu_empty">No hay datos de uso de CPU en este dispositivo. Si tienes Shizuku, inícialo y dale acceso a BatteryDrain.</string>
+    <string name="live_cpu_unavailable">Android no deja que las apps normales lean el uso de CPU por proceso en tiempo real (dumpsys cpuinfo). Inicia Shizuku y dale acceso a BatteryDrain para verlo aquí. Mientras tanto: apps por consumo de batería desde la última carga.</string>
     <string name="live_battery_since_charge">Consumo desde la última carga (%1$s con batería, estimación del sistema)</string>
     <string name="live_app_battery_sub">pantalla apagada %1$.0f mAh</string>
     <string name="live_app_cpu">CPU %1$s</string>
@@ -295,7 +295,7 @@
     <string name="theme_mode_light">Claro</string>
     <string name="theme_mode_dark">Oscuro</string>
     <string name="lang_title">Idioma</string>
-    <string name="lang_desc">Idioma por aplicación, Android 13 o posterior. En Android 12 la app sigue el idioma del sistema.</string>
+    <string name="lang_desc">Desde Android 13 cada app puede usar su propio idioma: elígelo aquí y Android lo recuerda. En Android 12 la app usa el idioma del teléfono.</string>
     <string name="lang_system">Sistema</string>
     <string name="lang_en">English</string>
     <string name="lang_es">Español</string>
@@ -353,6 +353,9 @@
     <string name="ch_start_estimated">inicio estimado</string>
     <string name="ch_show_latest">Ver la última</string>
     <string name="ch_delete_session">Borrar esta sesión</string>
+    <string name="ch_delete_confirm_title">¿Borrar esta sesión?</string>
+    <string name="ch_delete_confirm_text">Se borran también sus muestras. No se puede deshacer.</string>
+    <string name="ch_delete_confirm_ok">Borrar</string>
     <string name="ch_monitor_active">Monitor activo</string>
     <string name="ch_monitor_active_since">Monitor activo desde %1$s</string>
     <string name="ch_plugged_monitor_off">Conectado (%1$s), monitor apagado</string>
@@ -456,10 +459,10 @@
     <string name="act_wifi_scan">Escaneo de Wi-Fi (siempre)</string>
     <string name="act_gestures_btn">Gestos</string>
     <string name="act_display_btn">Pantalla / AOD</string>
-    <string name="act_shizuku_title">Shizuku (restringir apps en segundo plano)</string>
+    <string name="act_shizuku_title">Shizuku (restringir apps desde aquí)</string>
     <string name="shizuku_granted">En marcha con permiso. Las acciones se ejecutan directamente.</string>
     <string name="shizuku_no_perm">En marcha, pero esta app no tiene permiso.</string>
-    <string name="shizuku_off">No está en marcha. Sin Shizuku los botones abren la pantalla de batería de la app, donde eliges Restringida o Forzar detención. Puedes iniciar Shizuku (Google Play) con la depuración inalámbrica.</string>
+    <string name="shizuku_off">Shizuku no está en marcha. Con él, los botones de aquí restringen y detienen otras apps directamente. Sin él, cada botón abre la pantalla de batería de esa app para que elijas tú Restringida o Forzar detención. Para usarlo: instala Shizuku desde Google Play y arráncalo con la depuración inalámbrica.</string>
     <string name="shizuku_grant">Conceder permiso</string>
     <string name="act_apps">Apps (por consumo de batería)</string>
     <string name="act_app_sub">pantalla apagada %1$.0f mAh · segundo plano %2$s · alarmas %3$d</string>
