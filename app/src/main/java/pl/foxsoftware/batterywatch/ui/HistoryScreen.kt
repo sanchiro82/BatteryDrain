@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -71,6 +72,8 @@ fun HistoryScreen(vm: MainViewModel) {
             }
         }
         val ctx = LocalContext.current
+        // El CSV sigue el idioma con el que se están pintando los textos: separador y decimal incluidos.
+        val csvStyle = CsvExport.Style.forLocale(LocalConfiguration.current.locales[0])
         if (history?.usageGranted == false) {
             Card(
                 Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -120,8 +123,8 @@ fun HistoryScreen(vm: MainViewModel) {
         val csvHeaders = historyCsvHeaders()
         CsvExportButton(
             label = stringResource(R.string.csv_export_samples),
-            suggestedName = { "bateria-historial-" + LocalDate.now() + ".csv" },
-        ) { CsvExport.samplesCsv(csvHeaders, samples) }
+            suggestedName = { CsvExport.rangedFileName("history", hours, LocalDate.now()) },
+        ) { CsvExport.samplesCsv(csvHeaders, samples, csvStyle) }
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatTile(
                 stringResource(R.string.screen_off),
@@ -134,6 +137,15 @@ fun HistoryScreen(vm: MainViewModel) {
                 stats.screenOnPctPerHour?.let { "%.1f%%/h".format(it) } ?: "–",
                 Modifier.weight(1f),
                 stringResource(R.string.hist_from_hours, stats.screenOnHours),
+            )
+            // Lo que no cae en ninguna de las dos: huecos de muestreo o sin permiso de uso. Así las tres suman la ventana.
+            val windowHours = (h.to - h.from) / 3_600_000.0
+            val noDataHours = (windowHours - stats.screenOffHours - stats.screenOnHours).coerceAtLeast(0.0)
+            StatTile(
+                stringResource(R.string.stat_no_data),
+                "%.1f h".format(noDataHours),
+                Modifier.weight(1f),
+                stringResource(R.string.hist_from_hours, windowHours),
             )
         }
         SectionTitle(stringResource(R.string.hist_level_chart))
@@ -163,7 +175,7 @@ fun HistoryScreen(vm: MainViewModel) {
             val dayHeaders = dailyCsvHeaders()
             CsvExportButton(
                 label = stringResource(R.string.csv_export_days),
-                suggestedName = { "bateria-dias-" + LocalDate.now() + ".csv" },
+                suggestedName = { CsvExport.rangedFileName("days", hours, LocalDate.now()) },
             ) {
                 CsvExport.dailyCsv(
                     dayHeaders,
@@ -172,10 +184,15 @@ fun HistoryScreen(vm: MainViewModel) {
                             date = d.date.toString(),
                             screenOnHours = d.screenOnHours,
                             screenOffPctPerHour = d.screenOffPctPerHour,
+                            dropPct = d.dropPct,
+                            charges = d.charges,
+                            maxTempC = d.maxTempC,
                             deepSleepPct = d.deepSleepPct,
+                            coverageHours = d.coverageHours,
                             topApps = h.dayApps[d.date.toString()].orEmpty(),
                         )
                     },
+                    csvStyle,
                 )
             }
         }
@@ -207,7 +224,11 @@ private fun dailyCsvHeaders(): List<String> = listOf(
     stringResource(R.string.csv_h_day),
     stringResource(R.string.csv_h_screen_on_hours),
     stringResource(R.string.csv_h_off_rate),
+    stringResource(R.string.csv_h_drop),
+    stringResource(R.string.csv_h_charges),
+    stringResource(R.string.csv_h_max_temp),
     stringResource(R.string.csv_h_deep_sleep),
+    stringResource(R.string.csv_h_coverage),
     stringResource(R.string.csv_h_top_apps),
 )
 

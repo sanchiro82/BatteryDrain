@@ -68,7 +68,8 @@ class MorningReportWorker(context: Context, params: WorkerParameters) : Coroutin
         if (prefs.enabled && prefs.lastDay != today) {
             val samples = HistoryDb(ctx).since(now - (MorningReport.AVERAGE_NIGHTS + 2) * 86_400_000L)
             val report = MorningReport.report(samples, now, zone)
-            if (report != null) {
+            // Solo avisa cuando hay media de cinco noches con la que comparar: sin ella el aviso no dice nada.
+            if (report != null && report.averagePctPerHour != null) {
                 notify(ctx, report)
                 prefs.lastDay = today
             }
@@ -85,17 +86,14 @@ class MorningReportWorker(context: Context, params: WorkerParameters) : Coroutin
             NotificationChannel(CHANNEL, ctx.getString(R.string.morning_channel), NotificationManager.IMPORTANCE_DEFAULT),
         )
         val rate = fmt(r.pctPerHour)
-        val avg = r.averagePctPerHour
-        val text = if (avg == null) {
-            ctx.getString(R.string.morning_text_no_average, rate)
-        } else {
-            ctx.getString(
-                if (r.pctPerHour <= avg) R.string.morning_text_below else R.string.morning_text_above,
-                rate,
-                r.nightsCompared,
-                fmt(avg),
-            )
-        }
+        // Siempre hay media: el aviso no se manda sin ella.
+        val avg = r.averagePctPerHour ?: return
+        val text = ctx.getString(
+            if (r.pctPerHour <= avg) R.string.morning_text_below else R.string.morning_text_above,
+            rate,
+            r.nightsCompared,
+            fmt(avg),
+        )
         val intent = Intent(ctx, MainActivity::class.java)
             .putExtra(MainActivity.EXTRA_TAB, MainActivity.TAB_HISTORY)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

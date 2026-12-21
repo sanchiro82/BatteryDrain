@@ -31,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -54,6 +55,8 @@ fun ChargingScreen(vm: MainViewModel) {
     val active by vm.chargingActive.collectAsState()
     val settings by vm.chargingSettings.collectAsState()
     val ctx = LocalContext.current
+    // El CSV sigue el idioma con el que se están pintando los textos: separador y decimal incluidos.
+    val csvStyle = CsvExport.Style.forLocale(LocalConfiguration.current.locales[0])
     // Sin limite de tiempo la lista puede tener cientos de sesiones: se pintan de 60 en 60.
     var showAllSessions by rememberSaveable { mutableStateOf(false) }
 
@@ -190,13 +193,13 @@ fun ChargingScreen(vm: MainViewModel) {
         val sessionsHeaders = sessionCsvHeaders()
         CsvExportButton(
             label = stringResource(R.string.csv_export_sessions),
-            suggestedName = { "bateria-sesiones-" + LocalDate.now() + ".csv" },
-        ) { CsvExport.sessionsCsv(sessionsHeaders, state.sessions) }
+            suggestedName = { "batterydrain-sessions-" + LocalDate.now() + ".csv" },
+        ) { CsvExport.sessionsCsv(sessionsHeaders, state.sessions, csvStyle) }
         val samplesHeaders = chargeCsvHeaders()
         CsvExportButton(
             label = stringResource(R.string.csv_export_session),
-            suggestedName = { "bateria-sesion-" + d.session.id + ".csv" },
-        ) { CsvExport.sessionSamplesCsv(samplesHeaders, d.samples) }
+            suggestedName = { "batterydrain-session-" + d.session.id + ".csv" },
+        ) { CsvExport.sessionSamplesCsv(samplesHeaders, d.samples, csvStyle) }
         if (!d.session.active) {
             Row(Modifier.padding(top = 8.dp)) {
                 TextButton(onClick = { vm.selectChargingSession(null) }) { Text(stringResource(R.string.ch_show_latest)) }

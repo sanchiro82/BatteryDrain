@@ -377,7 +377,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val charger = reader.charger()
             val detail = chosen?.let { session ->
                 val samples = chargingDb.samples(session.id)
-                val summary = ChargingAnalyzer.summarize(samples, design)
+                val summary = ChargingAnalyzer.summarize(samples, design, session.startLevel)
                 val notes = summary?.let {
                     ChargingAnalyzer.notes(it, session.maxChargerW, design, wired = Plug.isWired(session.plug))
                 }.orEmpty()
@@ -387,7 +387,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             var avgN = _charging.value.capacitySessions
             if (full) {
                 val caps = sessions.filter { !it.active }.take(10).mapNotNull {
-                    ChargingAnalyzer.summarize(chargingDb.samples(it.id), design)?.estimatedCapacityMah
+                    ChargingAnalyzer.summarize(chargingDb.samples(it.id), design, it.startLevel)?.estimatedCapacityMah
                 }
                 avg = caps.takeIf { it.isNotEmpty() }?.average()?.toInt()
                 avgN = caps.size

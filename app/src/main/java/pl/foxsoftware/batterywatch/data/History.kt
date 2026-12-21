@@ -14,7 +14,10 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import pl.foxsoftware.batterywatch.charging.ChargingTrigger
+import java.text.SimpleDateFormat
 import java.time.LocalDate
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 data class Sample(
@@ -267,11 +270,25 @@ class HistoryWorker(context: Context, params: WorkerParameters) : CoroutineWorke
 
 /** Guarda el top de apps con la pantalla apagada del ciclo, para el resumen diario en CSV. */
 object DayApps {
-    fun save(db: HistoryDb, report: pl.foxsoftware.batterywatch.data.BatteryStatsReport, name: (Int) -> String, day: LocalDate = LocalDate.now()) {
+    private val clock = SimpleDateFormat("HH:mm", Locale.US)
+
+    /**
+     * La cifra es una foto del ciclo desde la última carga, no del día entero: se guarda con la hora a
+     * la que se tomó, para que el CSV no haga creer que es el día completo.
+     */
+    fun save(
+        db: HistoryDb,
+        report: pl.foxsoftware.batterywatch.data.BatteryStatsReport,
+        name: (Int) -> String,
+        day: LocalDate = LocalDate.now(),
+        now: Long = System.currentTimeMillis(),
+    ) {
         val top = report.apps.filter { it.onBatteryScreenOffMah > 0 }
             .sortedByDescending { it.onBatteryScreenOffMah }
             .take(3)
         if (top.isEmpty()) return
-        db.saveDayApps(day.toString(), top.joinToString("; ") { "${name(it.uid)} ${it.onBatteryScreenOffMah.toInt()} mAh" })
+        val apps = top.joinToString("; ") { "${name(it.uid)} ${it.onBatteryScreenOffMah.toInt()} mAh" }
+        val stamp = synchronized(clock) { clock.format(Date(now)) }
+        db.saveDayApps(day.toString(), "$stamp · $apps")
     }
 }

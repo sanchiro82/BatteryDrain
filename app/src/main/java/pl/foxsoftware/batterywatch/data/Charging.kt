@@ -22,7 +22,7 @@ data class ChargeSession(
     val active get() = endTs == null
 }
 
-class ChargingDb(context: Context) : SQLiteOpenHelper(context, "charging.db", null, 2) {
+class ChargingDb(context: Context) : SQLiteOpenHelper(context, "charging.db", null, 3) {
 
     companion object {
         /** Cuanto se guardan las muestras de 10 s y las sesiones de carga. El historial de bateria no se poda. */
@@ -32,7 +32,7 @@ class ChargingDb(context: Context) : SQLiteOpenHelper(context, "charging.db", nu
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, start_ts INTEGER, end_ts INTEGER, plug TEXT, " +
-                "max_charger_w REAL, start_estimated INTEGER)",
+                "max_charger_w REAL, start_estimated INTEGER, start_level INTEGER)",
         )
         db.execSQL(
             "CREATE TABLE samples (session_id INTEGER, ts INTEGER, level INTEGER, ma INTEGER, mv INTEGER, temp REAL, " +
@@ -43,9 +43,21 @@ class ChargingDb(context: Context) : SQLiteOpenHelper(context, "charging.db", nu
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) db.execSQL("ALTER TABLE sessions ADD COLUMN start_estimated INTEGER")
+        // Nivel con el que estaba la batería al enchufar, cuando el monitor arrancó tarde: estimado.
+        if (oldVersion < 3) db.execSQL("ALTER TABLE sessions ADD COLUMN start_level INTEGER")
     }
 
-    fun startSession(ts: Long, plug: String?, maxChargerW: Double?, startEstimated: Boolean = false): Long {
+    /**
+     * [startLevel] es el nivel estimado a la hora del enchufe: solo se guarda cuando el monitor arrancó
+     * más de dos minutos después y hay una muestra del historial anterior al enchufe.
+     */
+    fun startSession(
+        ts: Long,
+        plug: String?,
+        maxChargerW: Double?,
+        startEstimated: Boolean = false,
+        startLevel: Int? = null,
+    ): Long {
         // Las muestras de 10 s y las sesiones de hace mas de un ano no aportan nada: fuera.
         val cutoff = (ts - RETENTION_DAYS * 86_400_000L).toString()
         writableDatabase.delete("samples", "session_id IN (SELECT id FROM sessions WHERE start_ts < ?)", arrayOf(cutoff))
@@ -55,6 +67,7 @@ class ChargingDb(context: Context) : SQLiteOpenHelper(context, "charging.db", nu
             put("plug", plug)
             put("max_charger_w", maxChargerW)
             put("start_estimated", if (startEstimated) 1 else 0)
+            if (startLevel != null) put("start_level", startLevel)
         })
     }
 
@@ -122,7 +135,7 @@ class ChargingDb(context: Context) : SQLiteOpenHelper(context, "charging.db", nu
     fun sessions(limit: Int? = null): List<ChargeSession> = readableDatabase.rawQuery(
         """
         SELECT s.id, s.start_ts, s.end_ts, s.plug, s.max_charger_w, MIN(m.level), MAX(m.level), MAX(m.temp), MAX(m.ma),
-               s.start_estimated
+               s.start_estimated, s.start_level
         FROM sessions s LEFT JOIN samples m ON m.session_id = s.id
         GROUP BY s.id ORDER BY s.start_ts DESC${if (limit != null) " LIMIT ?" else ""}
         """.trimIndent(),
@@ -136,7 +149,7 @@ class ChargingDb(context: Context) : SQLiteOpenHelper(context, "charging.db", nu
                     endTs = if (c.isNull(2)) null else c.getLong(2),
                     plug = c.getString(3),
                     maxChargerW = if (c.isNull(4)) null else c.getDouble(4),
-                    startLevel = if (c.isNull(5)) null else c.getInt(5),
+                    startLevel = if (c.isNull(10)) (if (c.isNull(5)) null else c.getInt(5)) else c.getInt(10),
                     endLevel = if (c.isNull(6)) null else c.getInt(6),
                     maxTempC = if (c.isNull(7)) null else c.getDouble(7),
                     peakMa = if (c.isNull(8)) null else c.getInt(8),

@@ -29,6 +29,7 @@ import pl.foxsoftware.batterywatch.R
 import pl.foxsoftware.batterywatch.data.ChargingDb
 import pl.foxsoftware.batterywatch.data.ChargingPrefs
 import pl.foxsoftware.batterywatch.data.DeviceReader
+import pl.foxsoftware.batterywatch.data.HistoryDb
 import pl.foxsoftware.batterywatch.data.Plug
 import pl.foxsoftware.batterywatch.domain.ChargeSample
 
@@ -124,7 +125,15 @@ class ChargingMonitorService : Service() {
                 val now = System.currentTimeMillis()
                 // Si el enchufe se detectó hace más de 2 min, el nivel de la primera muestra no es el del inicio
                 val pluggedAt = ChargingPrefs(this@ChargingMonitorService).pluggedAt
-                db.startSession(now, charger.plugged, charger.maxChargerW, pluggedAt > 0 && now - pluggedAt > 2 * 60_000L)
+                val lateStart = pluggedAt > 0 && now - pluggedAt > 2 * 60_000L
+                // El nivel al enchufar se toma de la última muestra del historial anterior al enchufe (~15 min)
+                val plugLevel = if (lateStart) {
+                    HistoryDb(this@ChargingMonitorService).since(pluggedAt - 6 * 3_600_000L)
+                        .lastOrNull { it.timestamp <= pluggedAt }?.levelPct
+                } else {
+                    null
+                }
+                db.startSession(now, charger.plugged, charger.maxChargerW, lateStart, plugLevel)
             }
             _activeSession.value = sessionId
             acquireWakeLock()

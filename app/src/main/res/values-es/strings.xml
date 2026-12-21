@@ -7,6 +7,7 @@
     <string name="severity_info">Info</string>
     <string name="screen_on">Pantalla encendida</string>
     <string name="screen_off">Pantalla apagada</string>
+    <string name="stat_no_data">Sin datos</string>
     <string name="temperature">Temperatura</string>
     <string name="chart_temperature">Temperatura [°C]</string>
     <string name="chart_not_enough">No hay datos suficientes para el gráfico</string>
@@ -258,8 +259,11 @@
     <string name="csv_h_day">día</string>
     <string name="csv_h_screen_on_hours">horas de pantalla encendida</string>
     <string name="csv_h_off_rate">ritmo con pantalla apagada</string>
+    <string name="csv_h_drop">batería bajada (puntos)</string>
+    <string name="csv_h_charges">cargas</string>
     <string name="csv_h_deep_sleep">reposo profundo (0-100)</string>
-    <string name="csv_h_top_apps">apps que más gastan con la pantalla apagada</string>
+    <string name="csv_h_coverage">horas con datos</string>
+    <string name="csv_h_top_apps">apps que más gastan con pantalla apagada (instantánea, hora en la celda)</string>
     <string name="hist_usage_missing_title">Falta el acceso al uso de apps</string>
     <string name="hist_usage_missing_text">Sin este permiso la app no puede distinguir la pantalla encendida de la apagada, así que esas horas quedan vacías. Actívalo en los ajustes del sistema y vuelve.</string>
     <string name="hist_usage_open">Abrir ajustes de uso de apps</string>
@@ -278,7 +282,6 @@
     <string name="morning_title">Consumo de anoche</string>
     <string name="morning_text_below">Anoche: %1$s %%/h, por debajo de tu media de %2$d noches (%3$s %%/h)</string>
     <string name="morning_text_above">Anoche: %1$s %%/h, por encima de tu media de %2$d noches (%3$s %%/h)</string>
-    <string name="morning_text_no_average">Anoche: %1$s %%/h. Aún no hay noches suficientes para comparar.</string>
     <string name="morning_settings">Aviso de la mañana</string>
     <string name="morning_settings_desc">Compara el consumo de la noche con tu media de 30 noches, sobre las 8:00.</string>
     <string name="theme_title">Tema de color</string>
@@ -376,6 +379,7 @@
     <string name="plan_mark_done">Marcar como hecho</string>
     <string name="plan_unmark">Desmarcar</string>
     <string name="plan_empty">Nada que arreglar: el consumo parece normal.</string>
+    <string name="plan_need_data">Aún no hay datos suficientes: deja el móvil sin cargar al menos una hora y vuelve a analizar. Antes de eso no se puede decir que el consumo sea normal.</string>
     <string name="plan_info">Otras conclusiones (%1$d)</string>
     <string name="plan_details">Datos detallados</string>
     <string name="diag_reanalyze">Analizar otra vez</string>

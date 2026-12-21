@@ -58,10 +58,15 @@ object ChargingAnalyzer {
     /** Przerwy dłuższe niż to (np. zabity proces) nie są liczone jako czas ładowania. */
     private const val MAX_GAP_MS = 120_000L
 
-    fun summarize(samples: List<ChargeSample>, capacityHintMah: Int = 5500): ChargeSummary? {
+    /**
+     * [startLevelHint] es el nivel con el que estaba la batería al enchufar cuando el monitor arrancó
+     * tarde: se usa en vez del de la primera muestra de 10 s, que ya está cargando.
+     */
+    fun summarize(samples: List<ChargeSample>, capacityHintMah: Int = 5500, startLevelHint: Int? = null): ChargeSummary? {
         if (samples.size < 2) return null
         val first = samples.first()
         val last = samples.last()
+        val startLevel = startLevelHint ?: first.levelPct
 
         var totalMs = 0L
         var mahIntegral = 0.0
@@ -96,17 +101,17 @@ object ChargingAnalyzer {
         val fromCounter = counterDelta != null && counterDelta > 0
         val mah = if (fromCounter) counterDelta!! else max(mahIntegral, 0.0)
 
-        val gained = last.levelPct - first.levelPct
+        val gained = last.levelPct - startLevel
         val hours = (last.timestamp - first.timestamp) / 3_600_000.0
         val capacity = if (gained >= 15 && mah > 0) (mah * 100 / gained).toInt() else null
 
-        val timeTo80 = if (first.levelPct < 80) {
+        val timeTo80 = if (startLevel < 80) {
             samples.firstOrNull { it.levelPct >= 80 }?.let { it.timestamp - first.timestamp }
         } else null
 
         return ChargeSummary(
             durationMs = last.timestamp - first.timestamp,
-            startLevel = first.levelPct,
+            startLevel = startLevel,
             endLevel = last.levelPct,
             pctPerHour = if (hours >= 5.0 / 60 && gained > 0) gained / hours else null,
             mahAdded = mah,

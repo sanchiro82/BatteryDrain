@@ -7,6 +7,7 @@
     <string name="severity_info">Info</string>
     <string name="screen_on">Screen on</string>
     <string name="screen_off">Screen off</string>
+    <string name="stat_no_data">No data</string>
     <string name="temperature">Temperature</string>
     <string name="chart_temperature">Temperature [°C]</string>
     <string name="chart_not_enough">Not enough data for a chart</string>
@@ -258,8 +259,11 @@
     <string name="csv_h_day">day</string>
     <string name="csv_h_screen_on_hours">screen on hours</string>
     <string name="csv_h_off_rate">screen off rate</string>
+    <string name="csv_h_drop">battery drop (points)</string>
+    <string name="csv_h_charges">charges</string>
     <string name="csv_h_deep_sleep">deep sleep share (0-100)</string>
-    <string name="csv_h_top_apps">top apps, screen off</string>
+    <string name="csv_h_coverage">hours with data</string>
+    <string name="csv_h_top_apps">top apps, screen off (snapshot, time in cell)</string>
     <string name="hist_usage_missing_title">No usage access</string>
     <string name="hist_usage_missing_text">Without usage access the app cannot tell screen on from screen off, so those hours stay empty. Allow it in the system settings and come back.</string>
     <string name="hist_usage_open">Open usage access settings</string>
@@ -278,7 +282,6 @@
     <string name="morning_title">Last night\'s battery use</string>
     <string name="morning_text_below">Last night: %1$s %%/h, below your average of %2$d nights (%3$s %%/h)</string>
     <string name="morning_text_above">Last night: %1$s %%/h, above your average of %2$d nights (%3$s %%/h)</string>
-    <string name="morning_text_no_average">Last night: %1$s %%/h. Not enough nights yet to compare.</string>
     <string name="morning_settings">Morning report</string>
     <string name="morning_settings_desc">Compares the night\'s drain with your 30-night average, around 8:00.</string>
     <string name="theme_title">Colour theme</string>
@@ -376,6 +379,7 @@
     <string name="plan_mark_done">Mark as done</string>
     <string name="plan_unmark">Unmark</string>
     <string name="plan_empty">Nothing to fix: battery use looks normal.</string>
+    <string name="plan_need_data">Not enough data yet: leave the phone off the charger for at least an hour and analyse again. Until then there is nothing to say about whether battery use is normal.</string>
     <string name="plan_info">Other findings (%1$d)</string>
     <string name="plan_details">Detailed data</string>
     <string name="diag_reanalyze">Analyze again</string>

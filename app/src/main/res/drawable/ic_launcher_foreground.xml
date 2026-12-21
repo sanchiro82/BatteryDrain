@@ -1,38 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Icono adaptativo: bateria verde con lupa. Coordenadas calculadas para el lienzo de 108 dp;
-     todo el glifo cabe en el 66 % central (zona segura) para que no lo recorte ninguna mascara. -->
+<!-- Icono adaptativo: bateria con segmentos y corazon con un mas, solapando abajo a la derecha.
+     Todo cabe en la zona segura de 72 dp, asi que ninguna mascara del lanzador lo recorta.
+     El fondo va en values/ic_launcher_colors.xml (blanco). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- teton -->
-    <path
-        android:fillColor="#4ADE80"
-        android:pathData="M48.1,24.3 h10.4 a1.5,1.5 0 0 1 1.5,1.5 v4.6 h-13.4 v-4.6 a1.5,1.5 0 0 1 1.5,-1.5 z" />
-    <!-- cuerpo con hueco interior -->
-    <path
-        android:fillColor="#4ADE80"
-        android:fillType="evenOdd"
-        android:pathData="M43.3,30.4 h19.9 a3.9,3.9 0 0 1 3.9,3.9 v42.2 a3.9,3.9 0 0 1 -3.9,3.9 h-19.9 a3.9,3.9 0 0 1 -3.9,-3.9 v-42.2 a3.9,3.9 0 0 1 3.9,-3.9 z M44.1,33.5 h18.4 a1.6,1.6 0 0 1 1.6,1.6 v40.6 a1.6,1.6 0 0 1 -1.6,1.6 h-18.4 a1.6,1.6 0 0 1 -1.6,-1.6 v-40.6 a1.6,1.6 0 0 1 1.6,-1.6 z" />
-    <!-- nivel al 52 % -->
-    <path
-        android:fillColor="#4ADE80"
-        android:pathData="M42.5,54.5 h21.6 v21.2 a1.6,1.6 0 0 1 -1.6,1.6 h-18.4 a1.6,1.6 0 0 1 -1.6,-1.6 z" />
-    <!-- lupa -->
-    <path
-        android:pathData="M41.9,53.7 a11.8,11.8 0 1 0 23.6,0 a11.8,11.8 0 1 0 -23.6,0"
-        android:strokeColor="#F6FAF7"
-        android:strokeWidth="2.2" />
-    <path
-        android:pathData="M61.6,62.4 L73.5,73.5"
-        android:strokeColor="#F6FAF7"
-        android:strokeWidth="4.2"
-        android:strokeLineCap="round" />
-    <!-- brillo del cristal -->
-    <path
-        android:pathData="M47.1,51.3 A7,7 0 0 1 51.9,46.9"
-        android:strokeColor="#F6FAF7"
-        android:strokeWidth="1.6"
-        android:strokeLineCap="round" />
+    <!-- bateria: contorno, teton y segmentos -->
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#111111" android:strokeWidth="5.5" android:pathData="M40.75,28.75 H61.25 A5,5 0 0 1 66.25,33.75 V70.25 A5,5 0 0 1 61.25,75.25 H40.75 A5,5 0 0 1 35.75,70.25 V33.75 A5,5 0 0 1 40.75,28.75 Z" />
+    <path android:fillColor="#111111" android:pathData="M45,22 H57 A2,2 0 0 1 59,24 V26 A2,2 0 0 1 57,28 H45 A2,2 0 0 1 43,26 V24 A2,2 0 0 1 45,22 Z" />
+    <path android:fillColor="#111111" android:pathData="M43,33 H59 A2,2 0 0 1 61,35 V40 A2,2 0 0 1 59,42 H43 A2,2 0 0 1 41,40 V35 A2,2 0 0 1 43,33 Z" />
+    <path android:fillColor="#111111" android:pathData="M43,44 H59 A2,2 0 0 1 61,46 V51 A2,2 0 0 1 59,53 H43 A2,2 0 0 1 41,51 V46 A2,2 0 0 1 43,44 Z" />
+    <path android:fillColor="#111111" android:pathData="M43,55 H59 A2,2 0 0 1 61,57 V62 A2,2 0 0 1 59,64 H43 A2,2 0 0 1 41,62 V57 A2,2 0 0 1 43,55 Z" />
+    <path android:fillColor="#111111" android:pathData="M43,66 H59 A2,2 0 0 1 61,68 V70 A2,2 0 0 1 59,72 H43 A2,2 0 0 1 41,70 V68 A2,2 0 0 1 43,66 Z" />
+    <!-- corazon: primero el halo del color del fondo, que lo separa de la bateria -->
+    <path android:fillColor="#FFFFFF" android:pathData="M63,57.49 L63.01,57.29 L63.1,56.72 L63.32,55.83 L63.73,54.7 L64.37,53.43 L65.28,52.12 L66.43,50.91 L67.83,49.89 L69.43,49.16 L71.18,48.8 L73,48.84 L74.82,49.3 L76.55,50.16 L78.1,51.4 L79.4,52.94 L80.38,54.73 L80.99,56.69 L81.2,58.75 L80.99,60.85 L80.38,62.94 L79.4,64.98 L78.1,66.96 L76.55,68.87 L74.82,70.71 L73,72.49 L71.18,74.22 L69.43,75.89 L67.83,77.5 L66.43,79.04 L65.28,80.49 L64.37,81.8 L63.73,82.96 L63.32,83.91 L63.1,84.61 L63.01,85.05 L63,85.2 L62.99,85.05 L62.9,84.61 L62.68,83.91 L62.27,82.96 L61.63,81.8 L60.73,80.49 L59.57,79.04 L58.17,77.5 L56.57,75.89 L54.82,74.22 L53,72.49 L51.18,70.71 L49.45,68.87 L47.9,66.96 L46.6,64.98 L45.62,62.94 L45.01,60.85 L44.8,58.75 L45.01,56.69 L45.62,54.73 L46.6,52.94 L47.9,51.4 L49.45,50.16 L51.18,49.3 L53,48.84 L54.82,48.8 L56.57,49.16 L58.17,49.89 L59.57,50.91 L60.73,52.12 L61.63,53.43 L62.27,54.7 L62.68,55.83 L62.9,56.72 L62.99,57.29 Z" />
+    <path android:fillColor="#111111" android:pathData="M63,59.16 L63.01,59 L63.08,58.53 L63.26,57.8 L63.6,56.86 L64.13,55.81 L64.88,54.74 L65.83,53.74 L66.98,52.9 L68.3,52.3 L69.74,52 L71.24,52.03 L72.74,52.41 L74.17,53.12 L75.45,54.14 L76.52,55.41 L77.33,56.89 L77.83,58.5 L78,60.2 L77.83,61.93 L77.33,63.65 L76.52,65.34 L75.45,66.97 L74.17,68.54 L72.74,70.06 L71.24,71.53 L69.74,72.95 L68.3,74.32 L66.98,75.65 L65.83,76.92 L64.88,78.12 L64.13,79.2 L63.6,80.15 L63.26,80.93 L63.08,81.52 L63.01,81.88 L63,82 L62.99,81.88 L62.92,81.52 L62.74,80.93 L62.4,80.15 L61.87,79.2 L61.12,78.12 L60.17,76.92 L59.02,75.65 L57.7,74.32 L56.26,72.95 L54.76,71.53 L53.26,70.06 L51.83,68.54 L50.55,66.97 L49.48,65.34 L48.67,63.65 L48.17,61.93 L48,60.2 L48.17,58.5 L48.67,56.89 L49.48,55.41 L50.55,54.14 L51.83,53.12 L53.26,52.41 L54.76,52.03 L56.26,52 L57.7,52.3 L59.02,52.9 L60.17,53.74 L61.13,54.74 L61.87,55.81 L62.4,56.86 L62.74,57.8 L62.92,58.53 L62.99,59 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M60.67,59.5 L65.33,59.5 L65.33,64.08 L69.9,64.08 L69.9,68.73 L65.33,68.73 L65.33,73.3 L60.67,73.3 L60.67,68.73 L56.1,68.73 L56.1,64.08 L60.67,64.08 Z" />
 </vector>

@@ -101,8 +101,9 @@ fun DiagnosisScreen(vm: MainViewModel, onAction: (FixAction) -> Unit) {
 
         item { PlanHeader(plan, state.previousCycle, onApplyAll = { confirmAll = plan.safeActions }) }
         if (plan.steps.isEmpty()) item {
+            // Con menos de una hora de datos el plan no puede decir que el consumo es normal.
             Text(
-                stringResource(R.string.plan_empty),
+                stringResource(if (r.screenOffTimeMs < 3_600_000) R.string.plan_need_data else R.string.plan_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(vertical = 8.dp),
             )
