@@ -7,7 +7,7 @@ Baterii) by Piotr Foks, used under the MIT licence; the original project's histo
 The fork restarted the version numbers at 1.0.0, so 1.1 here follows 1.0.0 and not upstream 1.4.2.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.2] - 2026-12-21
 
 ### Added
 
@@ -216,6 +216,7 @@ First public release.
 - **History**: screen-on vs screen-off drain, sampled every 15 minutes.
 - **Actions**: brightness, timeout, background scanning, restricting apps. Every change can be undone.
 
+[1.2]: https://github.com/sanchiro82/BatteryDrain/compare/batterydrain-1.1...batterydrain-1.2
 [1.1]: https://github.com/sanchiro82/BatteryDrain/compare/batterydrain-1.0.0...batterydrain-1.1
 [1.0.0]: https://github.com/sanchiro82/BatteryDrain/releases/tag/batterydrain-1.0.0
 [1.4.2]: https://github.com/FoxSoftware-code/BatteryWatch/compare/v1.4.1...v1.4.2
