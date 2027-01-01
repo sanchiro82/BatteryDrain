@@ -1,19 +1,23 @@
 package pl.foxsoftware.batterywatch.data
 
+import android.app.AppOpsManager
 import android.app.KeyguardManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.ContentValues
 import android.content.Context
+import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.os.PowerManager
+import android.os.Process
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import pl.foxsoftware.batterywatch.charging.ChargingTrigger
+import pl.foxsoftware.batterywatch.domain.HistoryAnalyzer
 import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.util.Date
@@ -23,8 +27,11 @@ import java.util.concurrent.TimeUnit
 data class Sample(
     val timestamp: Long,
     val levelPct: Int,
-    val dischargeMa: Int,
-    val temperatureC: Double,
+    /** null = brak odczytu prądu. */
+    val dischargeMa: Int?,
+    /** null = brak odczytu temperatury. */
+    val temperatureC: Double?,
+    /** Podłączony do zasilania, także gdy ochrona baterii wstrzymała ładowanie (np. na 80%). */
     val charging: Boolean,
     /** Fracción del intervalo con la pantalla encendida (0..1), o [UNKNOWN] si no se pudo medir. */
     val screenOnFraction: Double,
@@ -93,8 +100,8 @@ class HistoryDb(context: Context) : SQLiteOpenHelper(context, "history.db", null
     private fun read(c: android.database.Cursor) = Sample(
         timestamp = c.getLong(0),
         levelPct = c.getInt(1),
-        dischargeMa = c.getInt(2),
-        temperatureC = c.getDouble(3),
+        dischargeMa = if (c.isNull(2)) null else c.getInt(2),
+        temperatureC = if (c.isNull(3)) null else c.getDouble(3),
         charging = c.getInt(4) == 1,
         screenOnFraction = c.getDouble(5),
         screenAtEnd = if (c.isNull(6)) true else c.getInt(6) == 1,
@@ -136,10 +143,11 @@ class HistoryDb(context: Context) : SQLiteOpenHelper(context, "history.db", null
         const val MAX_GAP_MS = 3 * 3_600_000L
 
         /**
-         * Tempo rozładowania osobno dla przedziałów z ekranem prawie stale zgaszonym / włączonym.
+         * Ritmo de descarga por separado para los tramos con la pantalla casi siempre apagada o encendida.
          * Desde la 1.6.0 cada intervalo se reparte entre pantalla encendida y apagada según su fracción,
          * en vez de exigir que caiga entero en una banda: con uso normal, casi ningún tramo lo hacía y las
-         * dos cifras se quedaban en 0,0 h.
+         * dos cifras se quedaban en 0,0 h. El hueco máximo es el mismo que en [HistoryAnalyzer.GAP_MS]: uno
+         * más corto tiraría las noches, porque Doze retrasa la medida 2–2,7 h.
          */
         fun stats(samples: List<Sample>): HistoryStats {
             var offDrop = 0.0; var offH = 0.0; var onDrop = 0.0; var onH = 0.0; var chargeH = 0.0
@@ -149,7 +157,9 @@ class HistoryDb(context: Context) : SQLiteOpenHelper(context, "history.db", null
                 // El tiempo cargando no es consumo y no entra en los porcentajes, pero se cuenta aparte:
                 // antes se quedaba fuera de todo y acababa sumado en «sin datos», que no era verdad.
                 if (a.charging || b.charging) { chargeH += h; continue }
-                if (h > MAX_GAP_MS / 3_600_000.0) continue
+                if (h > HistoryAnalyzer.GAP_MS / 3_600_000.0) continue
+                // Sin poder medir la pantalla el tramo no entra en ningún ritmo (antes se contaba con el
+                // estado de la muestra anterior y salía un porcentaje inventado).
                 if (!b.screenKnown) continue
                 val drop = (a.levelPct - b.levelPct).toDouble()
                 if (drop < 0) continue
@@ -197,8 +207,8 @@ object ScreenTimeline {
 class HistoryWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        val db = HistoryDb(applicationContext)
         val live = DeviceReader(applicationContext).live()
+        val db = HistoryDb(applicationContext)
         val prev = db.last()
         val from = prev?.timestamp ?: (live.timestamp - 15 * 60_000)
         db.insert(
@@ -207,7 +217,8 @@ class HistoryWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                 levelPct = live.levelPct,
                 dischargeMa = live.dischargeMa,
                 temperatureC = live.temperatureC,
-                charging = live.charging,
+                // Con el cargador puesto aunque la protección de batería frene la carga: no es consumo.
+                charging = live.onPower,
                 screenOnFraction = screenOnFraction(applicationContext, from, live.timestamp, live.screenOn, prev?.screenAtEnd),
                 screenAtEnd = live.screenOn,
                 locked = locked(applicationContext),
@@ -215,11 +226,11 @@ class HistoryWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             ),
         )
         // Al desenchufar se cierra un ciclo: es el momento del informe del ciclo.
-        if (prev?.charging == true && !live.charging) {
+        if (prev?.charging == true && !live.onPower) {
             MorningReportScheduler.afterUnplug(applicationContext, live.timestamp)
         }
         // Wyzwalacz monitora ładowania uzbrajamy tylko przy odłączonej ładowarce, inaczej odpalałby co 15 min
-        if (!live.charging && live.plugged == null) {
+        if (!live.onPower) {
             ChargingPrefs(applicationContext).suppressedUntilUnplug = false
             ChargingTrigger.arm(applicationContext)
         }
@@ -254,8 +265,11 @@ class HistoryWorker(context: Context, params: WorkerParameters) : CoroutineWorke
          * Fracción del intervalo con la pantalla encendida, según los eventos SCREEN_INTERACTIVE/NON_INTERACTIVE.
          * [initialOn] es el estado al final de la muestra anterior: sin él había que adivinarlo y cada tramo
          * podía sumar hasta un intervalo entero mal contado.
+         * Sin acceso a los datos de uso el sistema devuelve una lista vacía en vez de un error, que parecería
+         * «sin cambios»: por eso el permiso se comprueba aquí y se devuelve [Sample.UNKNOWN].
          */
         fun screenOnFraction(context: Context, from: Long, to: Long, screenOnNow: Boolean, initialOn: Boolean?): Double {
+            if (!canReadUsage(context)) return Sample.UNKNOWN
             if (to <= from) return if (screenOnNow) 1.0 else 0.0
             val usm = context.getSystemService(UsageStatsManager::class.java)
             val events = try {
@@ -275,6 +289,16 @@ class HistoryWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                 }
             }
             return ScreenTimeline.fraction(changes, from, to, initialOn ?: screenOnNow)
+        }
+
+        /** Do statystyk użycia wystarcza appop; w trybie domyślnym decyduje uprawnienie. */
+        private fun canReadUsage(context: Context): Boolean {
+            val mode = context.getSystemService(AppOpsManager::class.java)
+                .unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
+            return mode == AppOpsManager.MODE_ALLOWED || (
+                mode == AppOpsManager.MODE_DEFAULT &&
+                    context.checkSelfPermission(android.Manifest.permission.PACKAGE_USAGE_STATS) == PackageManager.PERMISSION_GRANTED
+                )
         }
     }
 }

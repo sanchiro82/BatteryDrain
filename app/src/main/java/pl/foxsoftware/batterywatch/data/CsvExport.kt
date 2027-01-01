@@ -89,6 +89,8 @@ object CsvExport {
         val screenOffMah: Double,
         val screenOnMah: Double,
         val chargingMah: Double,
+        /** false en Android 14 y anteriores: el sistema no separa pantalla encendida y apagada. */
+        val splitByScreen: Boolean = true,
         /** Porcentaje sobre el total en batería de todas las apps; null si no hay total. */
         val sharePct: Double?,
         val foregroundMs: Long,
@@ -110,9 +112,10 @@ object CsvExport {
                     a.name,
                     a.uid.toString(),
                     num(a.totalMah, style),
-                    num(a.screenOffMah, style),
-                    num(a.screenOnMah, style),
-                    num(a.chargingMah, style),
+                    // Vacío cuando el sistema no separa: un 0 diría «no gastó nada».
+                    if (a.splitByScreen) num(a.screenOffMah, style) else "",
+                    if (a.splitByScreen) num(a.screenOnMah, style) else "",
+                    if (a.splitByScreen) num(a.chargingMah, style) else "",
                     num(a.sharePct, style),
                     num(a.foregroundMs / 60_000.0, style, 0),
                     num(a.backgroundMs / 60_000.0, style, 0),
@@ -134,8 +137,9 @@ object CsvExport {
                 row(
                     style,
                     ts(s.timestamp),
+                    s.timestamp.toString(),
                     s.levelPct.toString(),
-                    s.dischargeMa.toString(),
+                    s.dischargeMa?.toString().orEmpty(),
                     num(s.temperatureC, style),
                     if (s.charging) "1" else "0",
                     // Vacío cuando la fracción es un respaldo: antes se escribía un 100 inventado.
@@ -154,7 +158,7 @@ object CsvExport {
         val screenOffPctPerHour: Double?,
         val dropPct: Int,
         val charges: Int,
-        val maxTempC: Double,
+        val maxTempC: Double?,
         val deepSleepPct: Double?,
         val coverageHours: Double,
         val topApps: String,
@@ -215,6 +219,7 @@ object CsvExport {
                 row(
                     style,
                     ts(s.timestamp),
+                    s.timestamp.toString(),
                     s.levelPct.toString(),
                     s.currentMa.toString(),
                     s.voltageMv.toString(),

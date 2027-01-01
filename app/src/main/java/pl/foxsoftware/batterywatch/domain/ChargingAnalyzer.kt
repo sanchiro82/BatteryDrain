@@ -10,7 +10,8 @@ data class ChargeSample(
     /** Prąd do baterii w mA (dodatni = ładowanie, ujemny = telefon bierze więcej niż daje ładowarka). */
     val currentMa: Int,
     val voltageMv: Int,
-    val temperatureC: Double,
+    /** null = system nie podał temperatury. */
+    val temperatureC: Double?,
     val screenOn: Boolean,
     val chargeCounterUah: Long?,
     /** BatteryManager.BATTERY_STATUS_*. */
@@ -31,8 +32,9 @@ data class ChargeSummary(
     val peakCurrentMa: Int,
     val avgPowerW: Double,
     val peakPowerW: Double,
-    val maxTempC: Double,
-    val avgTempC: Double,
+    /** null = żadna próbka nie miała temperatury. */
+    val maxTempC: Double?,
+    val avgTempC: Double?,
     val minutesAbove40C: Double,
     val minutesAtFull: Double,
     val minutesPaused: Double,
@@ -59,10 +61,12 @@ object ChargingAnalyzer {
     private const val MAX_GAP_MS = 120_000L
 
     /**
+     * [capacityHintMah]: capacidad para la previsión por corriente cuando la sesión no dio su propia medida;
+     * null = previsión solo por el ritmo del nivel, sin adivinar la capacidad del teléfono.
      * [startLevelHint] es el nivel con el que estaba la batería al enchufar cuando el monitor arrancó
      * tarde: se usa en vez del de la primera muestra de 10 s, que ya está cargando.
      */
-    fun summarize(samples: List<ChargeSample>, capacityHintMah: Int = 5500, startLevelHint: Int? = null): ChargeSummary? {
+    fun summarize(samples: List<ChargeSample>, capacityHintMah: Int? = null, startLevelHint: Int? = null): ChargeSummary? {
         if (samples.size < 2) return null
         val first = samples.first()
         val last = samples.last()
@@ -70,7 +74,7 @@ object ChargingAnalyzer {
 
         var totalMs = 0L
         var mahIntegral = 0.0
-        var maMs = 0.0; var wMs = 0.0; var tempMs = 0.0
+        var maMs = 0.0; var wMs = 0.0; var tempMs = 0.0; var tempKnownMs = 0L
         var above40 = 0L; var atFull = 0L; var paused = 0L; var throttled = 0L
         var onMs = 0L; var onMaMs = 0.0; var offMs = 0L; var offMaMs = 0.0
 
@@ -84,11 +88,15 @@ object ChargingAnalyzer {
             mahIntegral += a.currentMa * dt / 3_600_000.0
             maMs += a.currentMa.toDouble() * dt
             wMs += a.powerW * dt
-            tempMs += a.temperatureC * dt
-            if (a.temperatureC >= 40.0) above40 += dt
+            val temp = a.temperatureC
+            if (temp != null) {
+                tempMs += temp * dt
+                tempKnownMs += dt
+                if (temp >= 40.0) above40 += dt
+            }
             if (a.levelPct >= 100) atFull += dt
             if (a.status == STATUS_NOT_CHARGING) paused += dt
-            if (a.status == STATUS_CHARGING && a.levelPct < 80 && a.temperatureC >= 39.0 &&
+            if (a.status == STATUS_CHARGING && a.levelPct < 80 && temp != null && temp >= 39.0 &&
                 peakBelow80 > 500 && a.currentMa < peakBelow80 * 0.6
             ) throttled += dt
             if (a.screenOn) { onMs += dt; onMaMs += a.currentMa.toDouble() * dt } else { offMs += dt; offMaMs += a.currentMa.toDouble() * dt }
@@ -121,8 +129,8 @@ object ChargingAnalyzer {
             peakCurrentMa = samples.maxOf { it.currentMa },
             avgPowerW = wMs / totalMs,
             peakPowerW = samples.maxOf { it.powerW },
-            maxTempC = samples.maxOf { it.temperatureC },
-            avgTempC = tempMs / totalMs,
+            maxTempC = samples.mapNotNull { it.temperatureC }.maxOrNull(),
+            avgTempC = if (tempKnownMs > 0) tempMs / tempKnownMs else null,
             minutesAbove40C = above40 / 60_000.0,
             minutesAtFull = atFull / 60_000.0,
             minutesPaused = paused / 60_000.0,
@@ -139,7 +147,7 @@ object ChargingAnalyzer {
      * Najpierw z tempa zmiany poziomu w ostatnich 10 min, a gdy poziom stoi, z prądu.
      * Powyżej 80% prąd maleje, więc wynik z prądu to dolna granica.
      */
-    fun etaToFull(samples: List<ChargeSample>, capacityMah: Int): Long? {
+    fun etaToFull(samples: List<ChargeSample>, capacityMah: Int?): Long? {
         val last = samples.lastOrNull() ?: return null
         if (last.levelPct >= 100 || last.status != STATUS_CHARGING) return null
         val windowStart = samples.lastOrNull { last.timestamp - it.timestamp >= 10 * 60_000 }
@@ -148,6 +156,7 @@ object ChargingAnalyzer {
             val h = (last.timestamp - windowStart.timestamp) / 3_600_000.0
             if (gained >= 2 && h > 0) return ((100 - last.levelPct) / (gained / h) * 3_600_000).toLong()
         }
+        if (capacityMah == null || capacityMah <= 0) return null
         val recentMa = samples.takeLast(6).map { it.currentMa }.average()
         if (recentMa < 50) return null
         val remainingMah = capacityMah * (100 - last.levelPct) / 100.0
@@ -155,16 +164,18 @@ object ChargingAnalyzer {
     }
 
     fun notes(s: ChargeSummary, maxChargerW: Double?, designCapacityMah: Int?, wired: Boolean): List<ChargeNote> = buildList {
+        val maxTemp = s.maxTempC
         when {
-            s.maxTempC >= 45 -> add(
+            maxTemp == null -> Unit
+            maxTemp >= 45 -> add(
                 ChargeNote(
-                    "temp_high", Severity.HIGH, txt(R.string.note_temp_high_title, s.maxTempC), txt(R.string.note_temp_high_detail),
+                    "temp_high", Severity.HIGH, txt(R.string.note_temp_high_title, maxTemp), txt(R.string.note_temp_high_detail),
                 ),
             )
-            s.maxTempC >= 41 -> add(
+            maxTemp >= 41 -> add(
                 ChargeNote(
                     "temp_warm", Severity.MEDIUM,
-                    txt(R.string.note_temp_warm_title, s.maxTempC),
+                    txt(R.string.note_temp_warm_title, maxTemp),
                     txt(R.string.note_temp_warm_detail, s.minutesAbove40C),
                 ),
             )
@@ -239,7 +250,8 @@ object ChargingAnalyzer {
     fun timeBuckets(
         samples: List<ChargeSample>,
         points: Int = 300,
-        value: (ChargeSample) -> Float,
+        // null = esa muestra no tiene el dato (por ejemplo, temperatura ausente): no entra en la media.
+        value: (ChargeSample) -> Float?,
     ): List<TimeBucket> {
         if (samples.size < 2) return emptyList()
         val t0 = samples.first().timestamp
@@ -254,8 +266,9 @@ object ChargingAnalyzer {
             val next = samples.getOrNull(i + 1) ?: break
             val d = next.timestamp - samples[i].timestamp
             if (d <= 0 || d > MAX_GAP_MS) continue
+            val v = value(samples[i]) ?: continue
             val k = ((samples[i].timestamp - t0) / bucketMs).toInt().coerceIn(0, n - 1)
-            sums[k] += value(samples[i]) * d
+            sums[k] += v * d
             weights[k] += d
             if (samples[i].screenOn) onWeights[k] += d
         }

@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.sanchiro82.battery"
         minSdk = 31
         targetSdk = 36
-        versionCode = 10
-        versionName = "1.3"
+        versionCode = 11
+        versionName = "1.4"
     }
 
     // Klucz release w keystore.properties (poza gitem). Bez niego release jest podpisywany kluczem debug.

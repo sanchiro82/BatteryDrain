@@ -7,6 +7,60 @@ Baterii) by Piotr Foks, used under the MIT licence; the original project's histo
 The fork restarted the version numbers at 1.0.0, so 1.1 here follows 1.0.0 and not upstream 1.4.2.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.4] - 2027-01-01
+
+Brings the reliability fixes from BatteryWatch 1.5.0 (upstream commit `65775fe`), reviewed file by file and
+ported where our code had diverged. Nothing stored is rewritten: samples and sessions already saved keep the
+values they were written with.
+
+### Changed
+
+- **Live: the rate keeps the long window, now filtered.** The fork averages the whole visible window on purpose,
+  because with 30 s the figure jumped and the hours forecast was worthless. What it did not do was separate power
+  states, so just after unplugging the charging readings dragged the rate down or made it false. The window is
+  unchanged; readings with a different power state than the last one are left out.
+- **The capacity is no longer guessed.** The rate in %/h and the capacity note of a session assumed 5500 mAh for
+  every phone. They now use the capacity the system reports in Diagnosis or the one measured in charging sessions,
+  and show "–" until one of them exists. The note no longer calls the system figure "design".
+- Charging alerts: with notifications off the alert is no longer marked as sent, so it appears once they are
+  turned on; changing the threshold after the first alert arms a new one in the same session; a restart in the
+  middle of a session no longer repeats the level alert. When the alerts cannot show, the screen says so and
+  offers a button to the notification settings.
+- Stopping an app asks first, from Actions and from Diagnosis.
+- Texts: "Power" is now "Power into the battery", and "Charging slowed down because of temperature" is now
+  "Charging may have slowed down because of temperature", which is what the data can support.
+- CSV: the history samples and the charging samples carry the millisecond timestamp (`timestamp_ms`), to join
+  them with data from other programs.
+
+### Fixed
+
+- History: the chart and the day summary reload when the app comes back to the foreground, instead of showing
+  what was there the last time.
+- Live: right after unplugging, the rate no longer includes the readings taken on the charger.
+- Charging: a session left open because the system killed the monitor is closed with its last sample, so it
+  stops showing as active and can be deleted.
+- Actions: two changes in the same millisecond no longer share a log entry (undoing one undid both); "Done" is
+  only shown when the system saved the value, and undo keeps the entry when the restore fails; undoing
+  "Restrict" works on apps exempt from battery optimisation; if the second command of a restriction fails, the
+  first one is reverted.
+- Current: after a clean install a small reading (8 mA at rest) was read as 8 A until the unit was learned. Small
+  readings are now left blank ("–") instead of shown, stored and exported as 8000 mA.
+- Battery level and temperature: a level the system does not report no longer becomes a junk value, and a missing
+  temperature is stored as empty instead of 0 °C, through the history, the CSV, the charts and the cycle report.
+- The charging monitor and the overlay no longer take the app down when the system restarts them in the background
+  and refuses the foreground service; Stop and Undo no longer close the app if Shizuku dies mid-command.
+- Status reads (permissions, battery, appops dump) happen off the main thread, so coming back to the app no longer
+  stutters.
+- A phone held at 80% by battery protection is recorded as plugged in, not as "on battery without drain", which
+  was lowering the rate and inventing charges and cycles.
+- Without usage access the screen state is unknown: those stretches no longer enter the rates with the state of
+  the previous sample.
+- Android 12: the "tap to start the monitor" notice can appear again (it checked a permission that only exists
+  from Android 13).
+- Android 12 to 15: Diagnosis reads the battery report again, which uses another indentation and does not split
+  app use into screen on and off; the app list came out empty. The screens now say when the system gives no split
+  instead of showing zeros.
+
 ## [1.3] - 2026-12-21
 
 ### Changed

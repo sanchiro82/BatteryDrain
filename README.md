@@ -24,7 +24,9 @@ later you can also pick it per app: Settings → Apps → BatteryDrain → Langu
   (CSV)** in Charging, **Export app table (CSV)** in Diagnosis. That screen also has **Export system log
   (TXT)**, which saves the phone's own battery report as plain text. The file name carries the range you picked
   (`batterydrain-history-7d-2026-12-21.csv`), and the separator and decimals follow the interface language:
-  ";" and comma in Spanish, so Excel in Spanish opens it correctly, "," and point in English.
+  ";" and comma in Spanish, so Excel in Spanish opens it correctly, "," and point in English. The history
+  samples and the charging samples carry the millisecond timestamp (`timestamp_ms`), to line the data up with
+  other programs.
 - **Cycle report**: when you unplug, it measures what the battery drained since the previous unplug and
   compares it with your average over the last five cycles. Unplug at night and it waits until 08:00; with the
   switch off in History it stays quiet and the sampling carries on.

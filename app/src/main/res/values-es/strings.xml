@@ -135,6 +135,7 @@
     <string name="finding_screen_off_after">Sin ellas sería de unos %1$.1f%%/h. Plan: restríngelas en segundo plano (botones de abajo), usa el teléfono con normalidad un día y vuelve a analizar.</string>
     <string name="finding_screen_off_rest">El resto lo usan el sistema y el hardware: mira las conclusiones sobre módem, Wi-Fi y activaciones de más abajo.</string>
     <string name="finding_screen_off_no_app_causes">Las apps no explican este consumo: mira las conclusiones sobre módem, Wi-Fi y activaciones de más abajo.</string>
+    <string name="finding_screen_off_no_split">Esta versión de Android no da el consumo de cada app por separado para pantalla apagada y encendida, así que no se puede ver cuáles lo causan: mira las conclusiones de más abajo.</string>
     <string name="cause_flashlight">Linterna</string>
     <string name="finding_gps_title">%1$s usó el GPS %2$s con la pantalla apagada</string>
     <string name="finding_gps_detail">%1$d mAh. Plan: si la app no necesita tu ubicación en segundo plano (navegación, entrenamientos), abre sus permisos y pon Ubicación en «Permitir solo con la app abierta». Déjalo si estabas grabando una ruta.</string>
@@ -157,8 +158,8 @@
     <string name="note_temp_high_detail">Cargar por encima de 45 °C es lo que más desgasta la batería. Quita la funda y no cargues bajo la almohada ni jugando.</string>
     <string name="note_temp_warm_title">El teléfono se calentó mientras cargaba (%1$.1f °C)</string>
     <string name="note_temp_warm_detail">Por encima de 40 °C durante %1$.0f min. Las causas más habituales: usar el teléfono, la funda, una habitación caliente.</string>
-    <string name="note_throttled_title">La carga se ralentizó por temperatura</string>
-    <string name="note_throttled_detail">Durante %1$.0f min la corriente bajó por debajo del 60%% de su pico a partir de 39 °C, aunque la batería estaba por debajo del 80%%.</string>
+    <string name="note_throttled_title">Puede que la carga se ralentizara por temperatura</string>
+    <string name="note_throttled_detail">Durante %1$.0f min la corriente bajó por debajo del 60%% de su pico a partir de 39 °C, aunque la batería estaba por debajo del 80%%. Usar el móvil o el perfil de carga del teléfono se ven igual, así que es una causa probable, no segura.</string>
     <string name="note_at_full_title">El teléfono estuvo al 100%% mucho rato (%1$.1f h)</string>
     <string name="note_at_full_detail" formatted="false">Tener la batería llena en el cargador acelera el desgaste. Activa «Carga optimizada» o el límite del 80% en los ajustes de batería, o pon aquí un aviso al 80–90%.</string>
     <string name="note_screen_use_title">Usar el teléfono ralentizó la carga</string>
@@ -168,10 +169,11 @@
     <string name="note_slow_detail">Un cable flojo, un puerto USB de ordenador o un cargador sin carga rápida. Los OnePlus y OPPO solo cargan rápido con un cargador SUPERVOOC.</string>
     <string name="note_paused_title">Carga en pausa %1$.0f min</string>
     <string name="note_paused_detail" formatted="false">El sistema pausó la carga estando conectado (carga inteligente u optimizada, límite del 80% o temperatura).</string>
-    <string name="note_capacity_title">Capacidad estimada de esta sesión: %1$d mAh (%2$.0f%% del diseño)</string>
+    <string name="note_capacity_title">Capacidad estimada de esta sesión: %1$d mAh (%2$.0f%% de la capacidad que informa el sistema)</string>
     <string name="note_capacity_detail_counter">A partir de la carga añadida entre el %1$d%% y el %2$d%% (contador de carga). Una sola medida puede desviarse un ±10%%; mira la media de varias sesiones.</string>
     <string name="note_capacity_detail_integral">A partir de la carga añadida entre el %1$d%% y el %2$d%% (integral de corriente, menos precisa). Una sola medida puede desviarse un ±10%%; mira la media de varias sesiones.</string>
     <string name="msg_done">Hecho: %1$s</string>
+    <string name="msg_write_failed">El sistema no guardó el cambio: %1$s</string>
     <string name="msg_error">Error: %1$s</string>
     <string name="msg_no_write_secure">Falta el permiso WRITE_SECURE_SETTINGS (ejecuta setup_permissions.sh)</string>
     <string name="msg_allow_modify_settings">Permite modificar los ajustes del sistema y vuelve a intentarlo</string>
@@ -206,6 +208,7 @@
     <string name="confirm_setting">Cambiar el ajuste %1$s a %2$d. Puedes deshacerlo en la pestaña Acciones.</string>
     <string name="confirm_shell">Comando: %1$s\n(sin Shizuku se abrirán los ajustes)</string>
     <string name="confirm_open_settings">Abriré la pantalla de ajustes correspondiente.</string>
+    <string name="confirm_stop">¿Forzar la detención de %1$s? No se ejecutará ni mostrará notificaciones hasta que la abras.</string>
     <string name="confirm_restrict">%1$s no podrá ejecutarse en segundo plano (las notificaciones push pueden retrasarse). Con Shizuku puedes deshacerlo en la pestaña Acciones; sin Shizuku se abren los ajustes de la app para que lo hagas tú.</string>
     <string name="confirm_run">Ejecutar</string>
     <string name="live_reading">Leyendo…</string>
@@ -214,6 +217,7 @@
     <string name="live_on_battery">con batería</string>
     <string name="live_charge_current">Corriente de carga</string>
     <string name="live_draw">Consumo</string>
+    <string name="live_current_learning">Averiguando la unidad de corriente…</string>
     <string name="live_rate">Ritmo</string>
     <string name="live_time_to_empty">~%1$.1f h hasta el 0%%</string>
     <string name="live_chart_title">Consumo [mA], últimos %1$d min</string>
@@ -245,6 +249,7 @@
     <string name="csv_saved">CSV guardado</string>
     <string name="csv_failed">No se pudo guardar el CSV</string>
     <string name="csv_h_time">hora</string>
+    <string name="csv_h_timestamp_ms">marca de tiempo ms (época UTC)</string>
     <string name="csv_h_level">nivel (0-100)</string>
     <string name="csv_h_ma">corriente mA</string>
     <string name="csv_h_mv">tensión mV</string>
@@ -317,14 +322,16 @@
     <string name="hist_window_total">El rango elegido son %1$.1f h</string>
     <string name="hist_level_chart" formatted="false">Nivel de batería [%] (fondo: pantalla encendida)</string>
     <string name="hist_days">Batería consumida por día</string>
-    <string name="hist_days_note">Suma de todas las bajadas de nivel del día, así que puede pasar del 100% si cargaste a medias. «Parcial» significa que el teléfono no guardó muestras durante una parte del día.</string>
-    <string name="hist_day_sub">pantalla apagada %1$s · pantalla encendida %2$s · cargas %3$d · máx. %4$.0f °C</string>
+    <string name="hist_days_note" formatted="false">Suma de todas las bajadas de nivel del día, así que puede pasar del 100% si cargaste a medias. «Parcial» significa que el teléfono no guardó muestras durante una parte del día.</string>
+    <string name="hist_day_sub">pantalla apagada %1$s · pantalla encendida %2$s · cargas %3$d · máx. %4$s</string>
     <string name="hist_day_partial">parcial</string>
     <string name="hist_day_today">hoy</string>
     <string name="hist_empty_note">El historial no tiene límite de tiempo y se llena poco a poco. Si está vacío: la primera muestra aparece en los 15 min siguientes a instalar la app. Distinguir pantalla encendida de apagada necesita acceso al uso de apps. Los huecos del gráfico son muestras que faltan (teléfono apagado o el sistema retrasó la medida).</string>
     <string name="ch_alerts">Avisos</string>
     <string name="ch_notify_at">Avisar al cargar hasta</string>
     <string name="ch_temp_alarm">Alarma de temperatura</string>
+    <string name="ch_alerts_blocked">Las notificaciones de BatteryDrain o su canal de alarmas están desactivadas, así que las alarmas de carga no se verán.</string>
+    <string name="ch_open_notification_settings">Ajustes de notificaciones</string>
     <string name="ch_sessions">Sesiones de carga</string>
     <string name="ch_no_sessions">No hay sesiones guardadas. Conecta el cargador: el monitor apunta una muestra cada 10 s.</string>
     <string name="ch_show_all_sessions">Ver las %1$d sesiones</string>
@@ -339,7 +346,7 @@
     <string name="ch_capacity_sub">esta sesión: ~%1$d mAh</string>
     <string name="ch_counter">contador de carga</string>
     <string name="ch_from_current">por corriente</string>
-    <string name="ch_power">Potencia</string>
+    <string name="ch_power">Potencia hacia la batería</string>
     <string name="ch_power_sub">pico · media %1$.1f W · %2$d mA</string>
     <string name="ch_temp_sub">media %1$.1f °C</string>
     <string name="ch_above_40"> · por encima de 40 °C: %1$.0f min</string>
@@ -405,7 +412,7 @@
     <string name="csv_a_off">mAh pantalla apagada</string>
     <string name="csv_a_on">mAh pantalla encendida</string>
     <string name="csv_a_charging">mAh cargando</string>
-    <string name="csv_a_share">% del total en batería</string>
+    <string name="csv_a_share" formatted="false">% del total en batería</string>
     <string name="csv_a_foreground">min en primer plano</string>
     <string name="csv_a_background">min en segundo plano</string>
     <string name="csv_a_cached">min en caché</string>
@@ -423,6 +430,8 @@
     <string name="diag_of_screen_off">de %1$s con la pantalla apagada</string>
     <string name="diag_apps">Apps con batería (mAh, estimación del sistema)</string>
     <string name="diag_app_sub">pantalla encendida %1$.0f · apagada %2$.0f · segundo plano %3$s</string>
+    <string name="app_sub_no_split">segundo plano %1$s · alarmas %2$d</string>
+    <string name="diag_no_split">En esta versión de Android el sistema da solo el total de cada app, sin separar pantalla encendida y apagada.</string>
     <string name="diag_app_top_off">pantalla apagada: sobre todo %1$s</string>
     <string name="diag_app_wakelocks">Wakelocks de apps (retienen la CPU)</string>
     <string name="diag_kernel_wakelocks">Wakelocks del núcleo</string>
@@ -485,6 +494,6 @@
     <string name="overlay_field_current">Corriente (mA)</string>
     <string name="overlay_field_power">Potencia (W)</string>
     <string name="overlay_field_temp">Temperatura (°C)</string>
-    <string name="overlay_field_level">Nivel (%)</string>
+    <string name="overlay_field_level" formatted="false">Nivel (%)</string>
     <string name="overlay_field_voltage">Tensión (V)</string>
 </resources>

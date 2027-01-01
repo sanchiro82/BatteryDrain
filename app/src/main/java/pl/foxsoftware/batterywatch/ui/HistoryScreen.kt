@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LifecycleEventEffect
 import pl.foxsoftware.batterywatch.R
 import pl.foxsoftware.batterywatch.data.BatteryOptimization
 import pl.foxsoftware.batterywatch.data.CsvExport
@@ -62,6 +63,8 @@ fun HistoryScreen(vm: MainViewModel) {
         showAllDays = false
         vm.loadHistory(hours)
     }
+    // Al volver a la app (por ejemplo al día siguiente) el rango y las muestras ya son otros.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.loadHistory(hours) }
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
         // El nombre del rango se usa también en los botones de exportar, para que digan qué llevan dentro.
@@ -273,6 +276,7 @@ fun HistoryScreen(vm: MainViewModel) {
 @Composable
 private fun historyCsvHeaders(): List<String> = listOf(
     stringResource(R.string.csv_h_time),
+    stringResource(R.string.csv_h_timestamp_ms),
     stringResource(R.string.csv_h_level),
     stringResource(R.string.csv_h_ma),
     stringResource(R.string.csv_h_temp),
@@ -317,7 +321,7 @@ private fun DayRow(d: DaySummary) {
             offRate,
             FindingsEngine.fmt((d.screenOnHours * 3_600_000).toLong()),
             d.charges,
-            d.maxTempC,
+            d.maxTempC?.let { "%.0f °C".format(it) } ?: "–",
         ),
     )
 }

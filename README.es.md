@@ -25,7 +25,8 @@ se puede elegir por aplicación: Ajustes → Aplicaciones → BatteryDrain → I
   pantalla tiene además **Exportar registro del sistema (TXT)**, que guarda el informe de batería del propio
   móvil en texto plano. El nombre del fichero lleva el rango elegido (`batterydrain-history-7d-2026-12-21.csv`),
   y el separador y los decimales siguen el idioma de la interfaz: ";" y coma en español, para que Excel en
-  español lo abra bien, "," y punto en inglés.
+  español lo abra bien, "," y punto en inglés. Las muestras del historial y las de carga llevan la marca de
+  tiempo en milisegundos (`timestamp_ms`), para cruzarlas con otros programas.
 - **Informe del ciclo**: al desenchufar mide lo que gastó la batería desde el enchufe anterior y lo compara con
   tu media de los últimos cinco ciclos. Si desenchufas de noche espera a las 08:00; con el interruptor de
   Historial apagado no avisa y el muestreo sigue igual.

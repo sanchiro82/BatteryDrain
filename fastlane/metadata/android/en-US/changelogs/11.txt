@@ -1,0 +1,5 @@
+Brings the reliability fixes from BatteryWatch 1.5.0: history reloads when you come back, the live rate
+ignores the charging readings, the capacity is no longer assumed to be 5500 mAh, stuck charging sessions close
+themselves, charging alerts respect the notification settings, small currents are no longer read as amps, a
+missing temperature is no longer 0 °C, and Diagnosis works again on Android 12 to 15. CSV exports gain a
+millisecond timestamp column.

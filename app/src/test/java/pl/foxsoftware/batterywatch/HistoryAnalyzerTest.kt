@@ -3,8 +3,12 @@ package pl.foxsoftware.batterywatch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import pl.foxsoftware.batterywatch.data.HistoryDb
+import pl.foxsoftware.batterywatch.data.LiveBattery
+import pl.foxsoftware.batterywatch.data.Plug
 import pl.foxsoftware.batterywatch.data.Sample
 import pl.foxsoftware.batterywatch.domain.HistoryAnalyzer
 import java.time.LocalDate
@@ -90,8 +94,39 @@ class HistoryAnalyzerTest {
         // Ostatni przedział kończy się o 00:00 następnego dnia, więc należy już do niego
         assertEquals(23.75, day.coverageHours, 0.01)
         assertEquals(5.75, day.screenOnHours, 0.01) // co 4. przedział 15 min z ekranem
-        assertEquals(39.0, day.maxTempC, 0.01)
+        assertEquals(39.0, day.maxTempC!!, 0.01)
         assertNotNull(day.screenOffPctPerHour)
+    }
+
+    @Test
+    fun statsKeepDozeGapsButNotLongOnes() {
+        // 2,5 h w Doze: -1%, potem 4 h bez próbek (telefon wyłączony): nie liczy się
+        val s = listOf(
+            sample(at(6, 0), 80), sample(at(6, 2, 30), 79), sample(at(6, 6, 30), 60),
+        )
+        val stats = HistoryDb.stats(s)
+        assertEquals(2.5, stats.screenOffHours, 0.001)
+        assertEquals(0.4, stats.screenOffPctPerHour!!, 0.001)
+    }
+
+    @Test
+    fun unknownScreenStateIsNotCountedAsScreenOff() {
+        val s = steady(at(7, 8), 9, screen = Sample.UNKNOWN)
+        val stats = HistoryDb.stats(s)
+        assertEquals(0.0, stats.screenOffHours, 0.0)
+        assertNull(stats.screenOffPctPerHour)
+        val day = HistoryAnalyzer.daily(s, zone).single()
+        assertEquals(2, day.dropPct)
+        assertEquals(0.0, day.screenOnHours, 0.0)
+        assertTrue(HistoryAnalyzer.series(s) { it.levelPct.toFloat() }.flatten().all { it.shade == 0f })
+    }
+
+    @Test
+    fun pluggedButNotChargingIsOnPower() {
+        fun live(charging: Boolean, plugged: String?) = LiveBattery(0, 80, 0, 4000, 30.0, charging, plugged, null, false)
+        assertTrue("ochrona baterii wstrzymała ładowanie", live(false, Plug.AC).onPower)
+        assertTrue(live(true, Plug.AC).onPower)
+        assertFalse(live(false, null).onPower)
     }
 
     @Test
