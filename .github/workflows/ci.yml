@@ -20,8 +20,10 @@ jobs:
       - name: Lint
         run: ./gradlew lintDebug
       - name: Budowanie APK
-        # Release sin clave (se firma con la debug) comprueba R8 y el recorte de recursos, que debug no usa
-        run: ./gradlew assembleDebug assembleRelease
+        # Release sin clave (se firma con la debug) comprueba R8 y el recorte de recursos, que debug no usa.
+        # lintVitalAnalyzeRelease se queda sin memoria con los valores de gradle.properties (pensados para
+        # máquinas pequeñas): aquí se le da más solo a este paso.
+        run: ./gradlew assembleDebug assembleRelease "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g"
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug
